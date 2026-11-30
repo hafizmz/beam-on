@@ -57,6 +57,20 @@
 .sheet .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
 .sheet .tag { font: 500 12px/1.2 var(--mono); padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--paper); }
 .sheet .tag b { color: var(--accent); margin-right: 4px; }
+.levelcard { display: grid; gap: 8px; }
+.levelhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.levelhead h2 { font: 800 20px/1.2 var(--display); margin: 0; }
+.lvseg { display: flex; flex-wrap: wrap; gap: 4px; }
+.lvseg button { font: 600 13px/1 var(--body); padding: 9px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); cursor: pointer; }
+.lvseg button[aria-pressed="true"] { background: var(--accent); color: var(--board); border-color: var(--accent); }
+.lvdesc { margin: 0; font-size: 14px; color: var(--muted); }
+details summary { cursor: pointer; font: 600 14px/1.3 var(--body); }
+.depth { font: 600 11px/1 var(--mono); padding: 3px 6px; border-radius: 5px; border: 1px solid var(--line); margin-left: 2px; }
+.depth.Derive { border-color: var(--accent); color: var(--accent); }
+.depth.Do { border-color: var(--ink); }
+.depth.Background { opacity: .6; }
+.steps button.bg { opacity: .55; }
+.sheet .depthline { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
 .sheet h4 { font: 600 14px/1.2 var(--display); margin: 12px 0 4px; }
 .sheet ol, .sheet ul { margin: 0; padding-left: 20px; font-size: 14px; display: grid; gap: 4px; }
 .sheet p { margin: 0; font-size: 14px; }
@@ -72,12 +86,19 @@
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="eyebrow">PRGS MicroHD-OCT · Educational module · Practical sessions</div>
+    <div class="eyebrow">MicroHD-OCT · Educational module · Practical sessions</div>
     <div class="eyebrow"><a href="../first-light/trainee.html">Trainee course</a> · <a href="../first-light/">Beam On: First Light</a></div>
   </header>
   <section class="hero">
     <h1>OCT Lab: <span>optical CT imaging and reconstruction</span></h1>
     <p class="lede">Scan a radiochromic gel sample with a parallel-beam optical CT scanner, reconstruct it with filtered back projection, measure image quality, and turn the image into dose. Every step runs in your browser, and you can analyse a slice from a real MicroHD-OCT scan in Practical 6.</p>
+  </section>
+
+  <section class="card levelcard">
+    <div class="levelhead"><h2>Your programme</h2><div class="seg lvseg" id="levels" role="group" aria-label="Programme level"></div></div>
+    <p class="lvdesc" id="lvdesc"></p>
+    <details id="lvmap"><summary>Syllabus coverage for your programme</summary><div class="scroll"><table class="log" id="lvtable"></table></div>
+      <p class="vcap">Depth: Show = observe and describe; Do = perform and interpret; Derive = work through the mathematics or design the measurement. Syllabus codes: MIT310/MIT311 UiTM Medical Imaging; MMI UiTM MSc Medical Imaging; MQA UM Master of Medical Physics; TCS-56 IAEA postgraduate medical physics curriculum; Part I Malaysian Master of Radiology; FRCR / FRCR CO First FRCR Clinical Radiology / Clinical Oncology.</p></details>
   </section>
 
   <nav class="steps" id="steps" aria-label="Practicals"></nav>
@@ -116,7 +137,7 @@
     <div class="scroll"><table class="log"><thead><tr><th>Time</th><th>Practical</th><th>Measurement</th><th>Value</th><th>Settings</th></tr></thead><tbody id="logBody"></tbody></table></div>
   </div>
 
-  <footer>OCT Lab simulates a parallel-beam optical CT scanner in 2D (one slice); a 3D volume is a stack of such slices. Attenuation is relative to the matching liquid, and refraction, stray light and detector defects are simplified models for teaching. Proton depth doses use the Bragg–Kleeman range rule with range straggling. Part of the PRGS MicroHD-OCT educational module (Objective 4). Made by <a href="https://hafizmz.github.io/" target="_blank" rel="noopener">Hafiz M Zin</a>, Pusat Kanser Tun Abdullah Ahmad Badawi, USM.</footer>
+  <footer>OCT Lab simulates a parallel-beam optical CT scanner in 2D (one slice); a 3D volume is a stack of such slices. Attenuation is relative to the matching liquid, and refraction, stray light and detector defects are simplified models for teaching. Proton depth doses use the Bragg–Kleeman range rule with range straggling. Part of the MicroHD-OCT educational module. Made by <a href="https://hafizmz.github.io/" target="_blank" rel="noopener">Hafiz M Zin</a>, Pusat Kanser Tun Abdullah Ahmad Badawi, USM.</footer>
 </div>
 
 <script src="core.js"></script>
@@ -131,6 +152,7 @@ const KEY = 'octlab:';
 const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(KEY + k)); return v == null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) {} } };
 
 /* ---------------- state ---------------- */
+const LEVELS_KEYS = ['ug', 'msc', 'rad', 'onc'];
 const S = {
   step: 1, view: 'sample', plot: 'none', tool: 'roi', roiR: 4,
   phantom: 'proton', N: 192, muBaseCm: 0.02, kCm: 0.03,
@@ -138,48 +160,151 @@ const S = {
   filter: 'ramlak', cutoff: 1, subtract: true,
   g: null, ph: null, ang: null, scan: null, rec: null, dose: null, gam: null, cal: store.get('cal', null),
   roi: null, line: null, prof: null, mtf: null, calPts: null, upload: null,
-  ddPct: 3, dtaMm: 3, thrPct: 10
+  ddPct: 3, dtaMm: 3, thrPct: 10,
+  level: (new URLSearchParams(location.search).get('level')) || store.get('level', 'ug')
 };
+if (!LEVELS_KEYS.includes(S.level)) S.level = 'ug';
 let LOG = store.get('log', []);
 
-/* ---------------- practicals ---------------- */
+/* ---------------- programme levels (from the syllabus mapping) ---------------- */
+const LEVELS = {
+  ug: { name: 'Diploma / Degree', long: 'Diploma and Bachelor in Medical Imaging; Diagnostic Imaging and Radiotherapy',
+        desc: 'CT as equipment, scanning parameters, image quality and artefacts; dosimetry and QA as principles. Reconstruction is shown, not derived.' },
+  msc: { name: 'MSc', long: 'MSc Medical Physics; MSc Medical Imaging',
+        desc: 'Tomographic reconstruction, image quality metrics and dosimetry in depth: reconstruct from raw projections, quantify MTF and noise, calibrate the dosimeter and propagate uncertainty.' },
+  rad: { name: 'Radiology trainee', long: 'Master of Radiology Part I; First FRCR (Clinical Radiology)',
+        desc: 'CT physics for Phase I: projection data, attenuation, CT numbers, reconstruction, windowing, image quality and artefacts, with dosimeters and QA at awareness level.' },
+  onc: { name: 'Oncology trainee', long: 'Master of Clinical Oncology Part I; First FRCR (Clinical Oncology)',
+        desc: 'Radiotherapy physics: dose measurement, depth dose and Bragg peak, dose distributions and 3D dose verification. Starts from a reconstructed dose volume; Practicals 2–4 are background.' }
+};
+const DEPTH = { Show: 'Show: observe and describe', Do: 'Do: perform and interpret', Derive: 'Derive: work through the mathematics or design the measurement', Background: 'Background: optional, not in your syllabus' };
+const MAP = [ // topic, depth per level, syllabus references per level
+  ['Scanner components and acquisition geometry', { ug: ['Show', 'MIT310 2.1–2.3; MIT311 T2'], msc: ['Do', 'MMI741; TCS-56 image acquisition'], rad: ['Show', 'Part I T10; FRCR 6.1, 6.2'], onc: ['—', ''] }, 2],
+  ['Attenuation, projections, sinogram and sampling', { ug: ['Show', 'MIT311 T3'], msc: ['Derive', 'TCS-56 imaging fundamentals'], rad: ['Do', 'Part I T6, T10; FRCR 2.3'], onc: ['—', ''] }, 2],
+  ['Filtered back-projection and filter choice', { ug: ['Show', 'MIT310 2.4'], msc: ['Derive', 'TCS-56 tomographic reconstruction'], rad: ['Do', 'Part I T10; FRCR 6.4'], onc: ['—', ''] }, 3],
+  ['Image quality: noise, contrast, resolution and MTF', { ug: ['Do', 'MIT311 T5, T8'], msc: ['Derive', 'TCS-56 image quality; MMI761'], rad: ['Do', 'Part I T8, T10; FRCR 2.2'], onc: ['—', ''] }, 4],
+  ['Artefacts', { ug: ['Do', 'MIT311 T5'], msc: ['Do', 'MMI761'], rad: ['Do', 'Part I T10; FRCR 2.2'], onc: ['—', ''] }, 4],
+  ['Dosimeter calibration and dose measurement', { ug: ['Show', 'UKM radiotherapy strand'], msc: ['Derive', 'MQA7005; TCS-56 dosimetry'], rad: ['Show', 'Part I T5; FRCR 5.3'], onc: ['Do', 'FRCR CO 4.4'] }, 5],
+  ['Dose distributions, depth dose and Bragg peak', { ug: ['Show', 'UKM radiotherapy strand'], msc: ['Do', 'MQA7008'], rad: ['—', ''], onc: ['Do', 'FRCR CO 4.3, 4.5'] }, 5],
+  ['3D dose verification and QA', { ug: ['Show', 'Diploma Image Processing and QA'], msc: ['Derive', 'MQA7009, MQA7011; TCS-56 verification'], rad: ['Show', 'Part I T15; FRCR 2.4'], onc: ['Do', 'FRCR CO 4.7, 4.9'] }, 5],
+];
+
+/* ---------------- practicals: one worksheet per level ---------------- */
 const STEPS = [
-  { n: 1, name: 'Sample', views: ['sample'],
-    title: 'Practical 1 · The sample and the measurement principle',
-    tags: [['MSc', '3D dosimetry: radiochromic dosimeters'], ['CO1', '4.4 Radiation dosimetry'], ['CR1', '2.1 Structure of images']],
-    aim: 'Understand what optical CT measures in a radiochromic gel dosimeter, and how attenuation relates to dose.',
-    method: ['Choose each sample in turn and look at its dose map.', 'Read the equation in the panel: the irradiated gel darkens, so its optical attenuation coefficient rises with dose.', 'Note the sample radius and the field of view.'],
-    questions: ['Why is the sample scanned in a tank of refractive-index matching liquid?', 'Why scan the sample before irradiation as well as after?', 'For a sensitivity of 0.03 cm⁻¹ Gy⁻¹, what attenuation change does 4 Gy produce?'] },
-  { n: 2, name: 'Scan', views: ['sample', 'sino'],
-    title: 'Practical 2 · Acquisition: from light to line integrals',
-    tags: [['MSc', 'Image acquisition, detectors, noise'], ['CR1', '2.2 Image quality'], ['CR1', '6.1–6.3 CT acquisition']],
-    aim: 'See how the camera turns transmitted light into projections, and how acquisition settings change the raw data.',
-    method: ['Scan the uniform sample with 8 bits and 1 frame, then with 12 bits and 16 frames. Compare the transmission profiles.', 'Look at the sinogram: each row is one projection angle.', 'Add 2% stray light and look at the darkest rays.'],
-    questions: ['What is the transmission through the centre of the uniform sample? Check it against exp(−μ·path).', 'Why does a point in the sample trace a sine wave in the sinogram?', 'Why does stray light affect the darkest (most attenuating) rays most?'] },
-  { n: 3, name: 'Reconstruct', views: ['sino', 'rec'],
-    title: 'Practical 3 · Filtered back projection',
-    tags: [['MSc', 'Tomographic reconstruction'], ['CR1', '2.3 Image reconstruction'], ['CR1', '6.4 CT image reconstruction']],
-    aim: 'Reconstruct the slice, and see why back projection needs a filter and enough angles.',
-    method: ['Reconstruct with no filter, then with Ram-Lak. Use Animate to watch the image build up angle by angle.', 'Reduce the projections to 18 and look for streaks. Try a 120° angular range.', 'Compare Ram-Lak and Hann filters for noise and sharpness.'],
-    questions: ['Why is unfiltered back projection blurred (a 1/r point spread)?', 'Roughly how many projections over 180° does a detector with N pixels need? (Hint: π/2 × N.)', 'What does the Hann window trade away to reduce noise?'] },
-  { n: 4, name: 'Image quality', views: ['rec'],
-    title: 'Practical 4 · Image quality: noise, uniformity, resolution, artefacts',
-    tags: [['MSc', 'Image quality metrics'], ['CR1', '2.2 Image quality'], ['CR1', '2.4 Quality assurance']],
-    aim: 'Measure noise, uniformity and spatial resolution (MTF), and recognise common optical CT artefacts.',
-    method: ['Scan the uniform sample and press Noise and uniformity. Repeat with 1, 4 and 16 frames.', 'Scan the resolution phantom and press MTF. Compare Ram-Lak and Hann filters.', 'Add a detector defect (new after the pre-scan) and refraction mismatch. Describe the artefacts.'],
-    questions: ['How does noise change with the number of averaged frames? Does it follow 1/√n?', 'What MTF50 do you measure, and how does it compare with the Nyquist frequency?', 'Why does a detector defect produce a ring, and why does pre-scan subtraction remove a defect that was present in both scans?'] },
-  { n: 5, name: 'Dosimetry', views: ['rec', 'dose', 'ref', 'gamma'],
-    title: 'Practical 5 · Calibration, dose and gamma analysis',
-    tags: [['MSc', 'Dose verification, gamma analysis'], ['CO1', '4.3 Proton Bragg peak'], ['CO1', '4.4 Dosimetry, isodose curves']],
-    aim: 'Calibrate the dosimeter, convert the proton sample to dose and compare it with the plan.',
-    method: ['Scan and reconstruct the calibration phantom, then press Fit calibration.', 'Scan and reconstruct a proton sample, then press Convert to dose.', 'Measure the lateral profile (FWHM, penumbra) and the depth dose (distal fall-off), then run gamma at 3%/3 mm and 2%/2 mm.'],
-    questions: ['Is the calibration linear? What is its slope, and what does the intercept mean?', 'How do FWHM, penumbra and distal fall-off compare with the plan?', 'Where do the failing gamma points sit, and why?'] },
-  { n: 6, name: 'Your scan', views: ['upload'],
-    title: 'Practical 6 · Analyse a real MicroHD-OCT slice',
-    tags: [['MSc', 'Practical dosimetry'], ['CR1', '2.2 Image quality'], ['CO1', '4.4 Dosimetry']],
-    aim: 'Apply the same measurements to a reconstructed slice from the MicroHD-OCT scanner.',
-    method: ['Export a slice from the MicroHD-OCT software as CSV (values) or PNG (grey levels).', 'Load it here and set the pixel size and the value scale.', 'Measure ROI noise, uniformity and profiles, and log your results.'],
-    questions: ['How does the noise in the real slice compare with the simulation at similar settings?', 'Which artefacts can you see, and which practical showed them?'] }
+  { n: 1, name: 'Sample', views: ['sample'], title: 'Practical 1 · The sample and the measurement principle',
+    lv: {
+      ug: { depth: 'Show', tags: [['UG', 'Radiation physics: attenuation'], ['UG', 'UKM RT strand: dosimetry']],
+        aim: 'Describe what the scanner measures in a radiochromic gel dosimeter and why the irradiated region darkens.',
+        method: ['Choose each sample in turn and look at its planned dose map.', 'Read the equation in the panel: the gel darkens with dose, so it attenuates more light.', 'Note the sample diameter (60 mm) and the field of view (80 mm).'],
+        questions: ['In your own words, what does a darker region of the gel mean?', 'Why is the sample placed in a tank of matching liquid?', 'Name two other dosimeters you have met in your course and compare them with a gel dosimeter.'] },
+      msc: { depth: 'Derive', tags: [['MSc', 'TCS-56 Radiation dosimetry'], ['MSc', 'MQA7005 Dosimetry principles']],
+        aim: 'Derive the relationship between absorbed dose, optical attenuation coefficient and the measured line integral.',
+        method: ['Choose each sample and note the planned dose map.', 'Vary the sensitivity k and the unirradiated attenuation μ_base and note their effect.', 'Write Δμ = μ_post − μ_pre = k·D and the Beer–Lambert law for one ray through the sample.'],
+        questions: ['Show that the pre-irradiation scan removes μ_base exactly when the gel is uniform. What happens if it is not?', 'For k = 0.03 cm⁻¹ Gy⁻¹, what Δμ does 4 Gy produce, and what transmission change along a 60 mm chord?', 'Why must the matching liquid have a refractive index close to that of PRESAGE (about 1.5)?'] },
+      rad: { depth: 'Show', tags: [['Part I', 'T5 Film dosimetry'], ['Part I', 'T6 Attenuation'], ['FRCR', '2.1 Structure of images']],
+        aim: 'Relate the optical measurement to X-ray attenuation: in both, the image is a map of a linear attenuation coefficient.',
+        method: ['Choose each sample and look at its dose map.', 'Read the equation: dose raises the optical attenuation coefficient of the gel.', 'Compare μ here with the linear attenuation coefficient behind CT numbers.'],
+        questions: ['What physical quantity does an X-ray CT image map, and what does the optical CT image map?', 'Why does the optical scanner need no correction for beam hardening?', 'How is a radiochromic gel similar to radiochromic film?'] },
+      onc: { depth: 'Do', tags: [['FRCR CO', '4.4 Dosimetry'], ['MCO', 'Part I radiotherapy physics']],
+        aim: 'Understand how a 3D gel dosimeter records a delivered dose distribution for treatment verification.',
+        method: ['Choose the proton samples and look at the planned dose maps.', 'Note how the dose map in the gel relates to the treatment plan.', 'Read the linear dose response and the role of the pre-irradiation scan.'],
+        questions: ['How does a 3D dosimeter differ from an ionisation chamber or film for plan verification?', 'Why is a linear dose response useful?', 'Where would you place a gel dosimeter in a verification workflow?'] }
+    } },
+  { n: 2, name: 'Scan', views: ['sample', 'sino'], title: 'Practical 2 · Acquisition: from light to line integrals',
+    lv: {
+      ug: { depth: 'Show', tags: [['MIT310', '2.2–2.3 Principle, components'], ['MIT311', 'T2–T3 Acquisition, parameters']],
+        aim: 'Identify the parts of the scanner and see how scanning parameters change the raw data.',
+        method: ['Scan the uniform sample with the default settings and look at the sinogram.', 'Change the number of projections and the camera bit depth, and scan again.', 'Click the sinogram to see the transmission profile at one angle.'],
+        questions: ['List the components of the optical CT scanner and match each to a part of an X-ray CT scanner.', 'What does one row of the sinogram represent?', 'Which scanning parameter changed the raw data most?'] },
+      msc: { depth: 'Derive', tags: [['MSc', 'TCS-56 Image acquisition, sampling'], ['MSc', 'MMI741 CT instrumentation']],
+        aim: 'Model the acquisition chain from photon counts to line integrals, including quantisation, noise and stray light.',
+        method: ['Scan the uniform sample at 8-bit × 1 frame and 12-bit × 16 frames. Compare the transmission profiles.', 'Add 2% stray light and compare the darkest rays with exp(−∫μ dl).', 'Vary the projections from 18 to 720 and the angular range (120°, 180°, 360°).'],
+        questions: ['Derive the transmission through the centre of the uniform sample and check it against the profile.', 'Show that a point at radius r traces r·cos(θ − φ) in the sinogram.', 'Derive the bias that stray light fraction s adds to the line integral, and explain why it grows with attenuation.'] },
+      rad: { depth: 'Do', tags: [['Part I', 'T10 Projection data, scanning geometry'], ['FRCR', '6.1 CT scanner'], ['FRCR', '2.3 Sampling']],
+        aim: 'Acquire projections and relate the sinogram to the projection data of an X-ray CT scanner.',
+        method: ['Scan the uniform sample and inspect the sinogram.', 'Reduce the projections and the bit depth and scan again.', 'Add stray light and note which rays are affected.'],
+        questions: ['What is a projection, and how is it related to the linear attenuation coefficient?', 'This scanner is a parallel-beam geometry. How does it differ from third-generation fan-beam and helical CT?', 'How does detector sampling (the Nyquist criterion) limit resolution?'] },
+      onc: { depth: 'Background', tags: [['Background', 'Not in the oncology physics syllabus']],
+        aim: 'Optional: see how the scanner acquires the data that become the dose volume.',
+        method: ['Scan a proton sample with the default settings.', 'Look at the sinogram, then go to Practical 5.'],
+        questions: ['Which acquisition setting would you expect to affect dose noise most?'] }
+    } },
+  { n: 3, name: 'Reconstruct', views: ['sino', 'rec'], title: 'Practical 3 · Filtered back projection',
+    lv: {
+      ug: { depth: 'Show', tags: [['MIT310', '2.4 CT image reconstruction']],
+        aim: 'See how an image is built from projections and why a filter is needed.',
+        method: ['Reconstruct with no filter, then with Ram-Lak. Use Animate to watch the image build up.', 'Reduce the projections to 18 and look at the image.', 'Compare the Ram-Lak and Hann filters.'],
+        questions: ['Describe the difference between the unfiltered and filtered images.', 'What happens to the image when too few projections are used?', 'Which filter gave the smoother image, and what did it lose?'] },
+      msc: { depth: 'Derive', tags: [['MSc', 'TCS-56 Tomographic reconstruction'], ['MSc', 'TCS-56 Linear systems']],
+        aim: 'Derive filtered back-projection from the Fourier slice theorem and test the sampling requirements.',
+        method: ['Reconstruct with no filter and with Ram-Lak; animate both.', 'Reconstruct with 18, 45, 90, 180 and 360 projections; log the noise in a central ROI.', 'Compare Ram-Lak, Shepp-Logan, cosine and Hann windows at cut-offs of 1.0 and 0.5 Nyquist.'],
+        questions: ['Using the Fourier slice theorem, show why back projection needs a |ω| (ramp) filter, and why plain back projection gives a 1/r point spread function.', 'Derive the number of projections needed over 180° for N detector pixels (π/2 × N). Check it against the streaks you see.', 'Explain the noise–resolution trade-off of each window in terms of the modulation transfer function and noise power spectrum.'] },
+      rad: { depth: 'Do', tags: [['Part I', 'T10 Image reconstruction'], ['FRCR', '6.4 Filtered back-projection'], ['FRCR', '2.3 Reconstruction']],
+        aim: 'Reconstruct a slice with filtered back-projection and see how the filter and projection count affect the image.',
+        method: ['Reconstruct with no filter, then with Ram-Lak; animate both.', 'Reduce the projections to 18 and to a 120° range.', 'Compare a sharp (Ram-Lak) and a smooth (Hann) filter.'],
+        questions: ['Why is back projection without a filter blurred?', 'What artefact appears with too few projections, and why?', 'How does the reconstruction kernel (filter) change noise and sharpness? Relate this to soft-tissue and bone kernels in X-ray CT.'] },
+      onc: { depth: 'Background', tags: [['Background', 'Not in the oncology physics syllabus']],
+        aim: 'Optional: see how the dose volume is reconstructed.',
+        method: ['Reconstruct with Ram-Lak and with Hann.', 'Compare the images, then go to Practical 5.'],
+        questions: ['How might a smoother filter change the penumbra you measure in Practical 5?'] }
+    } },
+  { n: 4, name: 'Image quality', views: ['rec'], title: 'Practical 4 · Image quality: noise, uniformity, resolution, artefacts',
+    lv: {
+      ug: { depth: 'Do', tags: [['MIT311', 'T5 Image quality and artefacts'], ['MIT311', 'T8 Image quality criteria'], ['Diploma', 'Image processing and QA']],
+        aim: 'Measure noise and uniformity, and recognise common artefacts.',
+        method: ['Scan and reconstruct the uniform sample. Press Noise and uniformity and log the result.', 'Repeat with 1 and 16 frames.', 'Add a detector defect (appears after the pre-scan) and a refraction mismatch. Identify the artefacts.'],
+        questions: ['Did averaging more frames lower the noise?', 'Name each artefact you produced and its cause.', 'Which image quality criteria would you check on a clinical CT image?'] },
+      msc: { depth: 'Derive', tags: [['MSc', 'TCS-56 Image quality (CNR, MTF, NPS)'], ['MSc', 'MMI761 Image evaluation'], ['MSc', 'MQA7009 QA interpretation']],
+        aim: 'Quantify noise, uniformity and the MTF, and design a QA test for the scanner.',
+        method: ['Measure noise and uniformity for 1, 4, 16 and 32 frames; plot SD against frames.', 'Scan the resolution phantom, measure the MTF with Ram-Lak and Hann, and log MTF50 and MTF10.', 'Produce ring, streak and edge artefacts; reconstruct with and without pre-scan subtraction.'],
+        questions: ['Test whether noise follows 1/√n. Derive the expected noise propagation from detector counts to the reconstructed pixel.', 'Relate MTF50 to the Nyquist frequency and the filter cut-off.', 'Design a weekly QA test for this scanner: phantom, metrics, tolerances and action levels.'] },
+      rad: { depth: 'Do', tags: [['Part I', 'T8 Image quality, MTF'], ['Part I', 'T10 Artefacts'], ['FRCR', '2.2 Image quality'], ['FRCR', '2.4 QA']],
+        aim: 'Measure noise, uniformity and resolution, and recognise artefacts and their remedies.',
+        method: ['Measure noise and uniformity in the uniform sample with 1 and 16 frames.', 'Measure the MTF with the resolution phantom using a sharp and a smooth filter.', 'Produce ring, streak and edge artefacts, and remove what you can.'],
+        questions: ['What is the MTF, and what does MTF50 tell you?', 'Match each artefact to its nearest X-ray CT equivalent (ring, streak, partial volume, beam hardening) and give its remedy.', 'Which of these measurements belong in acceptance testing and routine QA?'] },
+      onc: { depth: 'Background', tags: [['Background', 'Not in the oncology physics syllabus']],
+        aim: 'Optional: see the noise and artefacts that limit dose accuracy.',
+        method: ['Measure noise in the uniform sample with 1 and 16 frames.', 'Add a ring artefact and look at the image.'],
+        questions: ['How would image noise affect a gamma pass rate?'] }
+    } },
+  { n: 5, name: 'Dosimetry', views: ['rec', 'dose', 'ref', 'gamma'], title: 'Practical 5 · Calibration, dose and gamma analysis',
+    lv: {
+      ug: { depth: 'Show', tags: [['UKM RT', 'Dosimetry, treatment planning'], ['Diploma', 'Quality assurance']],
+        aim: 'See how the image is turned into dose and compared with the plan.',
+        method: ['Press Quick start to calibrate and load the proton sample.', 'Look at the measured dose and the plan dose side by side.', 'Run gamma at 3%/3 mm and look at the gamma map.'],
+        questions: ['What is a calibration curve used for?', 'Where in the proton beam is the dose highest?', 'What does a gamma pass rate of 95% mean in plain words?'] },
+      msc: { depth: 'Derive', tags: [['MSc', 'MQA7005 Dosimetry'], ['MSc', 'MQA7008 Radiotherapy physics'], ['MSc', 'TCS-56 Verification, QA']],
+        aim: 'Calibrate the dosimeter, convert to dose with an uncertainty budget, and verify the delivered distribution with gamma analysis.',
+        method: ['Scan and reconstruct the calibration phantom; fit the calibration and log it.', 'Scan, reconstruct and convert a proton sample; measure FWHM, penumbra, R80 and distal fall-off.', 'Run gamma at 3%/3 mm, 2%/2 mm and 3%/1 mm; log the pass rates.'],
+        questions: ['Propagate the uncertainty in slope and intercept (and ROI noise) to the dose at 2 Gy. Is it within 3%?', 'Explain the measured distal fall-off in terms of range straggling and energy spread.', 'Justify a gamma criterion for this measurement. Where do failing points sit and why?'] },
+      rad: { depth: 'Show', tags: [['Part I', 'T5 Measurement of radiation'], ['FRCR', '5.3 Dosimeters'], ['Part I', 'T15 QA']],
+        aim: 'See how a dosimeter is calibrated and how a measured dose map is compared with a reference.',
+        method: ['Press Quick start to calibrate and load the proton sample.', 'Look at the calibration plot and the measured dose.', 'Run gamma at 3%/3 mm.'],
+        questions: ['How is calibration used for dosimeters in a radiology department?', 'Compare this gel dosimeter with the TLD and film dosimetry in your syllabus.'] },
+      onc: { depth: 'Do', tags: [['FRCR CO', '4.3 Bragg peak'], ['FRCR CO', '4.4 Dosimetry'], ['FRCR CO', '4.5 Dose distributions'], ['FRCR CO', '4.9 Verification']],
+        aim: 'Verify a proton dose distribution: calibrate, measure the profiles and depth dose, and compare with the plan.',
+        method: ['Press Quick start to calibrate and load the proton sample (or scan them yourself).', 'Measure the lateral profile (FWHM, penumbra) and the depth dose (R80, distal fall-off).', 'Run gamma at 3%/3 mm and 2%/2 mm and log the pass rates.'],
+        questions: ['Describe the shape of the depth-dose curve and explain the Bragg peak.', 'How do the measured penumbra and distal fall-off compare with the plan?', 'Would this plan pass patient-specific QA at your centre? Where are the failing points?'] }
+    } },
+  { n: 6, name: 'Your scan', views: ['upload'], title: 'Practical 6 · Analyse a real MicroHD-OCT slice',
+    lv: {
+      ug: { depth: 'Do', tags: [['MIT311', 'T8 Image quality criteria']],
+        aim: 'Apply the image quality measurements to a real optical CT slice.',
+        method: ['Load a slice exported from the MicroHD-OCT software (CSV or PNG).', 'Set the pixel size.', 'Measure noise and uniformity, and look for artefacts.'],
+        questions: ['Is the real slice noisier than the simulation?', 'Which artefacts can you see?'] },
+      msc: { depth: 'Do', tags: [['MSc', 'MQA7009 / MQA7011 Practicum'], ['MSc', 'TCS-56 Image quality']],
+        aim: 'Quantify image quality and dose in a real reconstructed slice and compare with the simulation.',
+        method: ['Load a slice exported as CSV values; set the pixel size and value scale.', 'Measure noise, uniformity and profiles; log the results.', 'Repeat the measurement at the same settings in the simulation.'],
+        questions: ['Explain any difference in noise between the real and simulated slices.', 'Which artefacts are present, and which acquisition or reconstruction change would remove them?'] },
+      rad: { depth: 'Do', tags: [['Part I', 'T15 QA, image quality'], ['FRCR', '2.2 Image quality']],
+        aim: 'Assess image quality in a real optical CT slice as you would in a QA test.',
+        method: ['Load a slice and set the pixel size.', 'Measure noise and uniformity and draw profiles.', 'Identify any artefacts.'],
+        questions: ['Would this image pass a uniformity test with a ±5% tolerance?', 'Which artefacts are present and what causes them?'] },
+      onc: { depth: 'Do', tags: [['FRCR CO', '4.9 Verification']],
+        aim: 'Measure dose profiles in a real reconstructed dose slice.',
+        method: ['Load a dose slice (CSV in Gy); set the pixel size.', 'Draw lateral and depth profiles through the field.', 'Log the profile measurements.'],
+        questions: ['How do the measured profiles compare with the plan for this sample?'] }
+    } }
 ];
 
 const VIEWS = { sample: 'Sample (plan dose)', sino: 'Sinogram', rec: 'Reconstruction', dose: 'Measured dose', ref: 'Plan dose', gamma: 'Gamma map', upload: 'Your slice' };
@@ -192,7 +317,7 @@ function settings() {
 }
 function log(what, value) {
   const t = new Date();
-  LOG.push({ t: t.toISOString(), time: t.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), step: S.step, what, value, settings: settings() });
+  LOG.push({ t: t.toISOString(), time: t.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), step: S.step, level: LEVELS[S.level].name, what, value, settings: settings() });
   store.set('log', LOG); renderLog(); status('Logged: ' + what + ' = ' + value);
 }
 function renderLog() {
@@ -200,7 +325,7 @@ function renderLog() {
     : '<tr><td colspan="5" style="color:var(--muted)">Nothing logged yet.</td></tr>';
 }
 $('csvBtn').onclick = () => {
-  const rows = [['time', 'practical', 'measurement', 'value', 'settings'], ...LOG.map(r => [r.t, r.step, r.what, r.value, r.settings])];
+  const rows = [['time', 'level', 'practical', 'measurement', 'value', 'settings'], ...LOG.map(r => [r.t, r.level || '', r.step, r.what, r.value, r.settings])];
   const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'octlab-results.csv'; a.click(); URL.revokeObjectURL(a.href);
 };
@@ -591,7 +716,7 @@ function renderControls() {
       ${S.scan ? '<p class="hint">Click the sinogram to plot the transmission profile at that angle.</p>' : ''}`;
   } else if (st === 3) {
     h = `<h2>Reconstruction</h2>
-      ${S.scan ? '' : '<p class="hint">Run a scan in Practical 2 first.</p>'}
+      ${S.scan ? '' : '<p class="hint">Run a scan in Practical 2 first, or use a default scan.</p><button class="btn line" type="button" id="quickScan">Default scan of this sample</button>'}
       ${sel('filter', 'Filter', [['none', 'None (plain back projection)'], ['ramlak', 'Ram-Lak (ramp)'], ['shepp', 'Shepp-Logan'], ['cosine', 'Cosine'], ['hann', 'Hann']], S.filter)}
       ${rng('cutoff', 'Cut-off (fraction of Nyquist)', 0.2, 1, 0.05, S.cutoff, '')}
       <label class="check"><input type="checkbox" id="subtract" ${S.subtract ? 'checked' : ''}> Subtract the pre-irradiation scan</label>
@@ -599,7 +724,7 @@ function renderControls() {
       ${S.rec ? toolBlock() : ''}`;
   } else if (st === 4) {
     h = `<h2>Image quality</h2>
-      ${S.rec ? '' : '<p class="hint">Scan and reconstruct first (Practicals 2 and 3).</p>'}
+      ${S.rec ? '' : `${sel('phantom', 'Sample', Object.entries(OCT.PHANTOMS).map(([k, p]) => [k, p.name]), S.phantom)}<p class="hint">Scan and reconstruct first (Practicals 2 and 3), or use a default scan.</p><button class="btn line" type="button" id="quickRec">Default scan and reconstruction</button>`}
       <div class="btns"><button class="btn" type="button" id="doNU" ${S.rec ? '' : 'disabled'}>Noise and uniformity</button><button class="btn" type="button" id="doMTF" ${S.rec && S.phantom === 'resolution' ? '' : 'disabled'}>MTF</button></div>
       <p class="hint">Noise and uniformity use five 5 mm ROIs: the centre and four at 18 mm. Uniformity index = (max − min)/(max + min) of their means. MTF needs the resolution phantom.</p>
       ${metricsBlock()}
@@ -609,6 +734,8 @@ function renderControls() {
     const cal = S.cal;
     h = `<h2>Dosimetry</h2>
       ${S.rec ? '' : '<p class="hint">Scan and reconstruct first.</p>'}
+      <button class="btn beam" type="button" id="quick5">Quick start: calibrate, then load the proton sample</button>
+      <p class="hint">Runs a default scan and reconstruction of the calibration phantom, fits the calibration, then scans, reconstructs and converts the proton sample.</p>
       <div class="btns"><button class="btn" type="button" id="doCal" ${S.rec && S.phantom === 'calibration' ? '' : 'disabled'}>Fit calibration</button><button class="btn" type="button" id="doDose" ${S.rec && S.phantom !== 'calibration' ? '' : 'disabled'}>Convert to dose</button></div>
       <p class="hint">${cal ? `Calibration in use: ${fmt(cal.m * 10, 4)} cm⁻¹ Gy⁻¹, intercept ${fmt(cal.b * 10, 4)} cm⁻¹ (R² ${fmt(cal.r2, 4)}).` : 'No calibration fitted yet, so the nominal sensitivity is used. Fit one from the calibration phantom.'}</p>
       ${cal && S.calPts ? '<div class="btns"><button class="btn line" type="button" data-log="cal">Log calibration</button></div>' : ''}
@@ -634,7 +761,7 @@ function renderControls() {
 function wireControls() {
   const on = (id, ev, fn) => { const el = $(id); if (el) el.addEventListener(ev, fn); };
   const num = id => parseFloat($(id).value);
-  on('phantom', 'change', () => { S.phantom = $('phantom').value; makeSample(); S.ph.key = S.phantom; S.view = 'sample'; renderAll(); });
+  on('phantom', 'change', () => { S.phantom = $('phantom').value; makeSample(); S.ph.key = S.phantom; if (STEPS[S.step - 1].views.includes('sample')) S.view = 'sample'; renderAll(); });
   on('kCm', 'input', () => { S.kCm = num('kCm'); $('kCmO').textContent = S.kCm + ' cm⁻¹/Gy'; S.scan = null; S.rec = null; });
   on('muBase', 'input', () => { S.muBaseCm = num('muBase'); $('muBaseO').textContent = S.muBaseCm + ' cm⁻¹'; S.scan = null; S.rec = null; });
   on('goScan', 'click', () => setStep(2));
@@ -647,6 +774,14 @@ function wireControls() {
   on('subtract', 'change', () => { S.subtract = $('subtract').checked; });
   on('doRec', 'click', () => busy('Reconstructing…', () => { reconstruct(); S.view = 'rec'; S.roiStat = null; S.metrics = null; S.autoRois = null; renderAll(); status(`Reconstructed with ${S.filter === 'none' ? 'no filter' : S.filter}${S.subtract ? ', pre-scan subtracted' : ''}.`); }));
   on('doAnim', 'click', animate);
+  on('quickScan', 'click', () => busy('Scanning…', () => { scan(); S.view = 'sino'; renderAll(); status('Default scan done. Now reconstruct.'); }));
+  on('quickRec', 'click', () => busy('Scanning and reconstructing…', () => { scan(); reconstruct(); S.view = 'rec'; renderAll(); status('Default scan reconstructed with ' + S.filter + '.'); }));
+  on('quick5', 'click', () => busy('Calibrating and loading the proton sample…', () => {
+    S.phantom = 'calibration'; makeSample(); S.ph.key = S.phantom; scan(); reconstruct(); fitCal();
+    const cal = S.cal, pts = S.calPts;
+    S.phantom = 'proton'; makeSample(); S.ph.key = S.phantom; S.cal = cal; S.calPts = pts; scan(); reconstruct(); toDose();
+    S.view = 'dose'; renderAll(); if (S.depthP) setPlot('depth');
+    status('Calibrated and converted the proton sample. Measure the profiles and run gamma.'); }));
   on('roiR', 'input', () => { S.roiR = num('roiR'); $('roiRO').textContent = S.roiR + ' mm'; if (S.roi) { S.roi.r = S.roiR; const a = activeImage(); if (a) { S.roiStat = { ...OCT.roiStats(a.img, a.g, S.roi.x, S.roi.y, S.roi.r), unit: a.unit, label: a.label }; } drawView(); } });
   on('roiR', 'change', renderControls);
   document.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => { S.tool = b.dataset.tool; renderControls(); }));
@@ -671,7 +806,14 @@ function wireControls() {
 }
 
 /* ---------------- steps, view tabs, worksheet ---------------- */
-function renderSteps() { $('steps').innerHTML = STEPS.map(s => `<button type="button" data-step="${s.n}" aria-pressed="${S.step === s.n}"><b>${s.n}</b>${s.name}</button>`).join(''); }
+function renderSteps() { $('steps').innerHTML = STEPS.map(s => { const d = s.lv[S.level].depth; return `<button type="button" data-step="${s.n}" aria-pressed="${S.step === s.n}" class="${d === 'Background' ? 'bg' : ''}" title="${esc(DEPTH[d])}"><b>${s.n}</b>${s.name}<span class="depth ${d}">${d === 'Background' ? 'Optional' : d}</span></button>`; }).join(''); }
+function renderLevel() {
+  $('levels').innerHTML = LEVELS_KEYS.map(k => `<button type="button" data-lv="${k}" aria-pressed="${S.level === k}">${esc(LEVELS[k].name)}</button>`).join('');
+  const L = LEVELS[S.level];
+  $('lvdesc').innerHTML = `<b>${esc(L.long)}.</b> ${esc(L.desc)}`;
+  $('lvtable').innerHTML = '<thead><tr><th>Topic</th><th>Depth</th><th>Syllabus</th><th>Practical</th></tr></thead><tbody>' + MAP.map(([t, m, p]) => { const [d, r] = m[S.level]; return `<tr><td>${esc(t)}</td><td>${d === '—' ? '<span style="color:var(--muted)">Not in syllabus</span>' : `<span class="depth ${d}">${d}</span>`}</td><td>${esc(r)}</td><td>${p}</td></tr>`; }).join('') + '</tbody>';
+}
+$('levels').addEventListener('click', e => { const b = e.target.closest('button[data-lv]'); if (!b) return; S.level = b.dataset.lv; store.set('level', S.level); const u = new URL(location.href); u.searchParams.set('level', S.level); history.replaceState(null, '', u); if (S.level === 'onc' && S.step >= 2 && S.step <= 4) setStep(5); else renderAll(); status(`Worksheets set for ${LEVELS[S.level].long}.`); });
 $('steps').addEventListener('click', e => { const b = e.target.closest('button[data-step]'); if (b) setStep(+b.dataset.step); });
 function setStep(n) {
   S.step = n; const st = STEPS[n - 1];
@@ -690,14 +832,15 @@ function renderViewTabs() {
 }
 $('vtabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b && !b.disabled) { S.view = b.dataset.v; S.roiStat = null; renderViewTabs(); drawView(); renderControls(); } });
 function renderSheet() {
-  const st = STEPS[S.step - 1];
-  $('sheet').innerHTML = `<span class="eyebrow">Worksheet</span><h3>${esc(st.title)}</h3>
-    <div class="tags">${st.tags.map(([k, v]) => `<span class="tag"><b>${k}</b>${esc(v)}</span>`).join('')}</div>
+  const st0 = STEPS[S.step - 1], st = st0.lv[S.level];
+  $('sheet').innerHTML = `<span class="eyebrow">Worksheet · ${esc(LEVELS[S.level].name)}</span><h3>${esc(st0.title)}</h3>
+    <p class="depthline"><span class="depth ${st.depth}">${st.depth === 'Background' ? 'Optional' : st.depth}</span> ${esc(DEPTH[st.depth])}</p>
+    <div class="tags">${st.tags.map(([k, v]) => `<span class="tag"><b>${esc(k)}</b>${esc(v)}</span>`).join('')}</div>
     <p><b>Aim.</b> ${esc(st.aim)}</p>
     <h4>Method</h4><ol>${st.method.map(m => `<li>${esc(m)}</li>`).join('')}</ol>
     <h4>Questions for your report</h4><ol>${st.questions.map(m => `<li>${esc(m)}</li>`).join('')}</ol>`;
 }
-function renderAll() { renderSteps(); renderViewTabs(); renderControls(); renderSheet(); renderPlotTabs(); drawView(); drawPlot(); }
+function renderAll() { renderLevel(); renderSteps(); renderViewTabs(); renderControls(); renderSheet(); renderPlotTabs(); drawView(); drawPlot(); }
 
 window.addEventListener('resize', () => { drawPlot(); drawCbar(currentImage()); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { drawView(); drawPlot(); });
