@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Beam On: First Light trainee module: six units in radiotherapy, imaging and 3D dosimetry physics for MSc Medical Physics and FRCR Part 1 trainees.">
+<title>First Light for Trainees · MSc and FRCR Part 1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="common.css">
+<style>
+/* Trainee module: hero + progress, track switch, syllabus map table, six unit cards (tutorial, task, SBA quiz), optical CT lab, session plan. */
+.hero { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 24px; align-items: end; }
+@media (max-width: 860px) { .hero { grid-template-columns: minmax(0, 1fr); } }
+.hero h1 { font-size: clamp(36px, 6vw, 64px); line-height: .98; }
+.hero h1 span { color: var(--accent); }
+.lede { font-size: 17px; max-width: 54ch; margin: 12px 0 0; text-wrap: pretty; }
+.progress { display: grid; gap: 8px; }
+.progress .big { font: 800 40px/1 var(--display); font-variant-numeric: tabular-nums; }
+.progress .big small { font: 600 15px/1 var(--body); color: var(--muted); margin-left: 6px; }
+.pbar { width: 100%; height: 10px; border-radius: 5px; background: var(--paper); border: 1px solid var(--line); overflow: hidden; }
+.pbar i { display: block; height: 100%; background: var(--beam); width: 0; transition: width .4s; }
+.section-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+.section-h h2 { font: 800 26px/1.1 var(--display); margin: 0; letter-spacing: -.01em; }
+.section-h p { margin: 0; color: var(--muted); font-size: 14px; }
+
+.tracks { display: flex; flex-wrap: wrap; gap: 6px; }
+.tracks button { font: 600 14px/1 var(--body); padding: 10px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--board); color: var(--ink); cursor: pointer; }
+.tracks button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--board); }
+
+.map { width: 100%; border-collapse: collapse; font-size: 14px; }
+.map th, .map td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.map th { font: 500 11px/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.map td:first-child { font-weight: 700; white-space: nowrap; }
+.map .hl { background: var(--accent-soft); }
+.map th.hl { color: var(--accent); }
+.scroll { overflow-x: auto; }
+
+.units { display: grid; gap: 14px; }
+.unit { display: grid; gap: 12px; border-radius: 16px; padding: 18px; }
+.unit header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+.unit .no { width: 44px; height: 44px; border-radius: 50%; background: var(--ink); color: var(--board); display: grid; place-items: center; font: 800 18px/1 var(--display); }
+.unit.done .no { background: var(--good); }
+.unit h3 { font: 800 24px/1.05 var(--display); margin: 0; letter-spacing: -.01em; }
+.unit .sub { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.unit .playlink { text-decoration: none; background: var(--beam); color: var(--beam-ink); font: 700 14px/1 var(--body); padding: 10px 14px; border-radius: 10px; white-space: nowrap; }
+@media (max-width: 620px) { .unit header { grid-template-columns: auto minmax(0, 1fr); } .unit .playlink { grid-column: 1 / -1; text-align: center; } }
+.refs { display: flex; flex-wrap: wrap; gap: 6px; }
+.ref { font: 500 12px/1.3 var(--mono); padding: 5px 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper); }
+.ref b { font-weight: 700; color: var(--accent); margin-right: 4px; }
+.ref.dim { opacity: .45; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+@media (max-width: 860px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+.box { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--paper); }
+.box h4 { font: 600 14px/1.2 var(--display); margin: 0 0 6px; }
+.box ul { margin: 0; padding-left: 18px; font-size: 14px; }
+.box p { margin: 0; font-size: 14px; }
+.box .formula { background: var(--board); margin: 8px 0; font-size: 14px; white-space: pre-wrap; }
+.task { border-left: 4px solid var(--beam); }
+
+.quiz { display: grid; gap: 12px; }
+.q { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--board); }
+.q p.stem { margin: 0 0 8px; font-weight: 700; font-size: 15px; }
+.q .opts { display: grid; gap: 2px; }
+.q label { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; align-items: start; font-size: 14px; padding: 5px 9px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; }
+.q label:hover { background: var(--accent-soft); }
+.q input { margin-top: 3px; accent-color: var(--accent); }
+.q label.right { border-color: var(--good); background: color-mix(in srgb, var(--good) 10%, transparent); }
+.q label.wrong { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, transparent); }
+.q .qfoot { display: flex; gap: 10px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+.q .check { border: 0; border-radius: 8px; padding: 8px 14px; background: var(--accent); color: var(--board); font: 700 14px/1 var(--body); cursor: pointer; }
+.q .check:disabled { opacity: .5; cursor: not-allowed; }
+.q .expl { margin: 8px 0 0; font-size: 14px; border-top: 1px dashed var(--line); padding-top: 8px; }
+.q .verdict { font-weight: 700; }
+.q .verdict.v-ok { color: var(--good); } .q .verdict.v-bad { color: var(--bad); }
+
+.lab { border-radius: 16px; padding: 20px; background: var(--ink); color: var(--board); display: grid; gap: 12px; }
+.lab .eyebrow { color: var(--beam); }
+.lab h3 { font: 800 26px/1.05 var(--display); margin: 0; }
+.lab p, .lab li { font-size: 15px; max-width: 70ch; }
+.lab p { margin: 0; }
+.lab ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.lab .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+@media (max-width: 760px) { .lab .two { grid-template-columns: minmax(0, 1fr); } }
+.lab .tag { font: 500 12px/1 var(--mono); color: var(--beam); letter-spacing: .06em; text-transform: uppercase; }
+
+.plan-t { width: 100%; border-collapse: collapse; font-size: 14px; }
+.plan-t th, .plan-t td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.plan-t th { font: 500 11px/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.plan-t td.n { font-family: var(--mono); text-align: right; }
+.plan-t tfoot td { font-weight: 700; border-bottom: 0; }
+.reset { border: 1px solid var(--bad); color: var(--bad); background: transparent; border-radius: 10px; padding: 9px 12px; font: 600 14px/1 var(--body); cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow"><a href="index.html">Beam On: First Light</a> · Trainee module · MSc Medical Physics · FRCR Part 1</div>
+  </header>
+
+  <section class="hero">
+    <div>
+      <h1>First Light <span>for trainees</span></h1>
+      <p class="lede">The six chapters of the outreach game, rebuilt as a short course in radiotherapy, imaging and 3D dosimetry physics. Play each chapter, read the tutorial, try the task, then answer the single best answer questions in the FRCR Part 1 style.</p>
+    </div>
+    <div class="progress card">
+      <span class="eyebrow">Your progress</span>
+      <div class="big"><span id="qCount">0</span><small>of <span id="qTotal">0</span> questions correct</small></div>
+      <div class="pbar"><i id="qBar"></i></div>
+      <span class="fine" id="uCount">0 of 6 units complete</span>
+    </div>
+  </section>
+
+  <div class="section-h"><h2>Syllabus map</h2><p>Choose your track to highlight the syllabus you are working to.</p></div>
+  <div class="tracks" role="group" aria-label="Track" id="tracks">
+    <button type="button" data-track="all" aria-pressed="true">All tracks</button>
+    <button type="button" data-track="msc" aria-pressed="false">MSc Medical Physics</button>
+    <button type="button" data-track="co1" aria-pressed="false">FRCR CO1 (clinical oncology)</button>
+    <button type="button" data-track="cr1" aria-pressed="false">FRCR CR1 (clinical radiology)</button>
+  </div>
+  <div class="card scroll">
+    <table class="map" id="map">
+      <thead><tr>
+        <th>Unit</th><th data-col="spm">School physics (SPM)</th><th data-col="msc">MSc topic</th><th data-col="co1">FRCR CO1 physics</th><th data-col="cr1">FRCR CR1 physics</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="section-h"><h2>Units</h2><p>Each unit is about 2 hours of contact time. Units stand alone.</p></div>
+  <div class="units" id="units"></div>
+
+  <div class="section-h"><h2>Optical CT lab</h2><p>The Chapter 6 bonus, on the real MicroHD-OCT system.</p></div>
+  <section class="lab">
+    <span class="eyebrow">Lab session · 3 hours · Pusat Kanser Tun Abdullah Ahmad Badawi, USM</span>
+    <h3>Measure a proton Bragg peak in 3D</h3>
+    <p>In Chapter 6 you stop protons on the far edge of a tumour. In the lab you see the same peak inside a PRESAGE radiochromic dosimeter, read out with the MicroHD-OCT optical CT scanner.</p>
+    <div class="two">
+      <div>
+        <span class="tag">What you do</span>
+        <ol>
+          <li>Set up a PRESAGE sample on the optical bench and acquire projections.</li>
+          <li>Reconstruct the 3D volume and check its image quality: resolution, noise and uniformity.</li>
+          <li>Extract a lateral profile and a depth-dose curve.</li>
+          <li>Compare them with EBT film and the treatment planning system: FWHM, penumbra, distal fall-off and 2D gamma.</li>
+        </ol>
+      </div>
+      <div>
+        <span class="tag">Syllabus links</span>
+        <ol>
+          <li>FRCR CO1 4.3: proton interactions and the Bragg peak.</li>
+          <li>FRCR CO1 4.4: dosimetry, measurement and isodose curves.</li>
+          <li>FRCR CR1 2.2 and 2.3: image quality and image reconstruction.</li>
+          <li>School physics: light attenuation through a coloured medium.</li>
+        </ol>
+      </div>
+    </div>
+    <p class="fine" style="color:inherit;opacity:.75">Lab sessions are run by the PRGS MicroHD-OCT team. Contact the course organiser to book.</p>
+  </section>
+
+  <div class="section-h"><h2>For lecturers</h2><p>Session plan and notes.</p></div>
+  <div class="grid2">
+    <div class="card">
+      <h2>Session plan</h2>
+      <table class="plan-t">
+        <thead><tr><th>Session</th><th>Content</th><th>Hours</th></tr></thead>
+        <tbody id="planBody"></tbody>
+        <tfoot><tr><td colspan="2">Total contact time</td><td class="n" id="planTotal"></td></tr></tfoot>
+      </table>
+    </div>
+    <div class="card">
+      <h2>Notes</h2>
+      <ul class="note" style="margin:0;padding-left:18px">
+        <li>The game chapters are written for school students, so trainees should treat each chapter as a 10–15 minute warm-up before the tutorial.</li>
+        <li>The chapters ask new players to sign up. Trainees can choose <b>University</b> as their year.</li>
+        <li>The questions are single best answer, the format of both FRCR Part 1 physics exams. They are practice questions written for this module, not RCR exam questions.</li>
+        <li>Progress on this page is saved only in this browser.</li>
+      </ul>
+      <p style="margin:12px 0 0"><button class="reset" type="button" id="resetBtn">Clear my answers on this device</button></p>
+    </div>
+  </div>
+
+  <footer>Syllabus references follow the RCR <a href="https://www.rcr.ac.uk/media/ejsiodxr/rcr-exams_clinical-oncology-guidance-for-the-first-frcr-examination_2021.pdf" target="_blank" rel="noopener">Guidance for the First FRCR examination (clinical oncology, 2021)</a> and <a href="https://www.rcr.ac.uk/media/4zieyhwb/rcr-advice-guidance_for_the_first_frcr_examination.pdf" target="_blank" rel="noopener">Guidance for the First FRCR examination (clinical radiology)</a>. This module is not produced or endorsed by The Royal College of Radiologists. Physics is simplified for teaching; always follow your own department's protocols. Part of the PRGS MicroHD-OCT educational module. Made by <a href="https://hafizmz.github.io/" target="_blank" rel="noopener">Hafiz M Zin</a>, Pusat Kanser Tun Abdullah Ahmad Badawi, USM · <a href="index.html">Beam On: First Light</a> · <a href="../">All Beam On! games</a>.</footer>
+</div>
+
+<script>
+(function () {
+'use strict';
+const KEY = 'firstlight-trainee:';
+const store = {
+  get(k, d) { try { const v = JSON.parse(localStorage.getItem(KEY + k)); return v == null ? d : v; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) {} }
+};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* Unit content. co1/cr1 are section numbers in the RCR First FRCR guidance documents. */
+const UNITS = [
+  {
+    id: 1, title: 'Bunker shielding', chapter: 'ch1.html', chTitle: 'Shield It', hours: 2,
+    spm: 'Radioactivity, absorption, inverse square law',
+    msc: 'Radiation protection; primary and secondary barrier design',
+    co1: ['4.11 Radiation protection (treatment room design)', '4.10 Inverse square law'],
+    cr1: ['5.1 Radiation safety', '5.2 Statutory legislation', '5.3 Doses to patients, staff and public'],
+    ideas: ['Dose rate falls with the square of distance from the source.', 'Each tenth-value layer (TVL) cuts transmission by a factor of 10; each half-value layer (HVL) by 2.', 'A primary barrier is sized from the workload W, use factor U and occupancy T of the area behind it.'],
+    formula: 'B = P·d² / (W·U·T)\nn = log₁₀(1/B)    t = TVL₁ + (n − 1)·TVLₑ',
+    example: 'For 6 MV in ordinary concrete, NCRP 151 gives TVL₁ ≈ 37 cm and TVLₑ ≈ 33 cm. A barrier needing B = 10⁻⁴ (n = 4) is about 37 + 3 × 33 = 136 cm thick.',
+    task: 'Play the "Primary beam" level of Shield It. Then check your design with the barrier equation, using W = 450 Gy/week at isocentre, U = 0.25, T = 1 and P = 0.02 mSv/week.',
+    quiz: [
+      { s: 'A survey point 4 m from a linac target reads 80 µSv/h behind a barrier. With the same barrier, what is the dose rate at 8 m?', o: ['160 µSv/h', '40 µSv/h', '20 µSv/h', '10 µSv/h', '5 µSv/h'], a: 2, e: 'Doubling the distance reduces the dose rate by (4/8)² = 1/4, so 80 becomes 20 µSv/h. The barrier is the same in both cases.' },
+      { s: 'A barrier transmits 1/1000 of the incident primary beam. How many tenth-value layers is it?', o: ['1', '2', '3', '10', '30'], a: 2, e: 'n = log₁₀(1/B) = log₁₀(1000) = 3. The same barrier is about 10 half-value layers, since 2¹⁰ ≈ 1000.' },
+      { s: 'In NCRP 151 barrier design, which factor is the fraction of beam-on time that the beam points at a given barrier?', o: ['Workload (W)', 'Use factor (U)', 'Occupancy factor (T)', 'Transmission factor (B)', 'Design goal (P)'], a: 1, e: 'The use factor U is the fraction of the workload for which the primary beam is directed at that barrier. Occupancy T is the fraction of time the area behind it is occupied.' }
+    ]
+  },
+  {
+    id: 2, title: 'Treatment planning', chapter: 'ch2.html', chTitle: 'Hit the Target', hours: 2,
+    spm: 'X-rays, attenuation, the electromagnetic spectrum',
+    msc: 'Photon interactions, beam arrangement, dose–volume histograms',
+    co1: ['4.1 Physics relevant to radiotherapy', '4.2 Photon interactions', '4.5 Teletherapy beams', '4.7 Treatment planning'],
+    cr1: ['1.2 Interactions of photons with matter', '6.1–6.4 CT construction and reconstruction'],
+    ideas: ['A narrow photon beam is attenuated exponentially with depth.', 'In soft tissue at megavoltage energies, Compton scattering dominates.', 'Crossing several beams concentrates dose in the target and spreads entry dose over more healthy tissue.'],
+    formula: 'I = I₀·e^(−μx)    HVL = ln 2 / μ',
+    example: 'With μ = 0.05 cm⁻¹, a 6 MV-like beam keeps e^(−0.05 × 10) = 61% of its intensity after 10 cm. Two opposed beams give a flatter dose across the patient than one.',
+    task: 'Plan "Wrap around the cord" in Hit the Target, then compare the beam angles you chose with a simple 3-field plan in your department\'s TPS.',
+    quiz: [
+      { s: 'Which interaction dominates for a 6 MV photon beam in soft tissue?', o: ['Photoelectric absorption', 'Coherent (Rayleigh) scattering', 'Compton scattering', 'Pair production', 'Photonuclear reactions'], a: 2, e: 'For soft tissue, Compton scattering dominates from about 30 keV to about 25 MeV, which covers the whole megavoltage therapy range.' },
+      { s: 'Why does a 6 MV photon beam spare the skin?', o: ['The beam is filtered by the flattening filter', 'Secondary electrons travel forward, so dose builds up to a maximum below the surface', 'Photons are not absorbed in the first few millimetres', 'The skin has a lower density than muscle', 'Scattered photons leave the patient sideways'], a: 1, e: 'Electrons set in motion near the surface deposit their energy deeper. Dose rises to a maximum at about 1.5 cm for 6 MV (the build-up region).' },
+      { s: 'A lung DVH shows V20 = 28%. What does this mean?', o: ['28% of the prescription dose reaches the lung', '20% of the lung receives 28 Gy or more', '28% of the lung volume receives 20 Gy or more', 'The mean lung dose is 20 Gy', 'The maximum lung dose is 28% of 20 Gy'], a: 2, e: 'Vx is the percentage of the organ volume receiving at least x Gy. Lung V20 is commonly kept at or below 30–35%.' }
+    ]
+  },
+  {
+    id: 3, title: 'Quality assurance and dosimetry', chapter: 'ch3.html', chTitle: 'Morning Check', hours: 2,
+    spm: 'Measurement, error, uncertainty, gas laws',
+    msc: 'Ion-chamber dosimetry (TRS-398), linac QA, tolerance and action levels',
+    co1: ['4.4 Radiation dosimetry', '4.8 Beam therapy equipment', '4.9 Quality assurance'],
+    cr1: ['2.4 Quality assurance'],
+    ideas: ['A vented ion chamber measures charge in a fixed volume of air, so its reading depends on air density.', 'The temperature–pressure correction k_TP restores the reading to reference air density.', 'A real output change and a measurement error look the same until you check the set-up and the correction factors.'],
+    formula: 'k_TP = [(273.2 + T) / (273.2 + T₀)] × (P₀ / P)\nT₀ = 20 °C, P₀ = 101.325 kPa (IAEA TRS-398)',
+    example: 'At 26 °C and 101.3 kPa: k_TP = (299.2 / 293.2) × (101.325 / 101.3) ≈ 1.021. An uncorrected reading would be about 2% low.',
+    task: 'Solve "Slow drift" in Morning Check. Then take a week of morning output logs and decide which day needs action under a 3% daily tolerance.',
+    quiz: [
+      { s: 'On a warm day at normal pressure, a stable linac is measured with a vented ion chamber. Before correction, the reading is:', o: ['Higher than usual, because warm air ionises more easily', 'Lower than usual, because there is less air mass in the chamber', 'Unchanged, because the chamber is sealed', 'Unchanged, because dose does not depend on temperature', 'Higher, because the electrometer gain rises with temperature'], a: 1, e: 'Warmer air is less dense, so fewer air molecules in the cavity are ionised. k_TP is greater than 1 and corrects the reading upwards.' },
+      { s: 'What is k_TP at 26 °C and 101.3 kPa, with reference conditions 20 °C and 101.325 kPa?', o: ['0.980', '1.000', '1.021', '1.060', '1.200'], a: 2, e: '(273.2 + 26) / (273.2 + 20) = 1.0205; pressure term 101.325 / 101.3 = 1.0002; product ≈ 1.021.' },
+      { s: 'Under AAPM TG-142, what is the tolerance for daily photon output constancy?', o: ['0.5%', '1%', '2%', '3%', '5%'], a: 3, e: 'TG-142 sets 3% for daily output constancy and 2% for the monthly output check.' }
+    ]
+  },
+  {
+    id: 4, title: 'MRI physics and image quality', chapter: 'ch4.html', chTitle: 'Safe Zone', hours: 2,
+    spm: 'Magnetism, electromagnetism, waves',
+    msc: 'MR signal, MRI safety, image quality (resolution, noise, uniformity)',
+    co1: ['4.7 Imaging for target definition in planning'],
+    cr1: ['2.2 Image quality', '7.1–7.3 MR signal and contrast', '7.10 MR safety'],
+    ideas: ['Protons precess at the Larmor frequency, which is proportional to the field strength.', 'The projectile hazard comes from the spatial gradient of the static field, which is steepest near the bore entrance.', 'Signal-to-noise ratio rises with voxel volume and with the square root of the number of averages.'],
+    formula: 'f = (γ / 2π)·B₀    γ/2π = 42.58 MHz/T for ¹H\nSNR ∝ voxel volume × √(NSA)',
+    example: 'At 1.5 T, f = 42.58 × 1.5 ≈ 64 MHz. Going from 1 to 4 averages doubles SNR and quadruples scan time.',
+    task: 'Clear the room in "The 5-gauss line", then measure noise and uniformity in a phantom image (or an optical CT volume) using regions of interest.',
+    quiz: [
+      { s: 'What is the Larmor frequency of hydrogen nuclei at 1.5 T?', o: ['6.4 MHz', '21 MHz', '42.6 MHz', '64 MHz', '128 MHz'], a: 3, e: 'f = 42.58 MHz/T × 1.5 T ≈ 63.9 MHz.' },
+      { s: 'The projectile (missile) effect in an MRI room is caused mainly by:', o: ['The RF transmit field', 'Switching of the gradient coils', 'The spatial gradient of the static magnetic field', 'Eddy currents in the patient', 'The uniform field at the centre of the bore'], a: 2, e: 'The translational force on a ferromagnetic object depends on how fast the static field changes with position. In the uniform centre of the bore the net pull is small; at the bore entrance it is large.' },
+      { s: 'The number of signal averages is increased from 1 to 4, with nothing else changed. SNR changes by a factor of:', o: ['0.5', '1 (no change)', '2', '4', '16'], a: 2, e: 'Noise adds randomly, so SNR grows with the square root of the number of averages: √4 = 2.' }
+    ]
+  },
+  {
+    id: 5, title: 'Nuclear medicine physics', chapter: 'ch5.html', chTitle: 'Tracer Time', hours: 1,
+    spm: 'Half-life, radioactive decay',
+    msc: 'Activity and decay, radiopharmaceuticals, PET quantification',
+    co1: ['4.10 Radioactive sources (activity and half-life)'],
+    cr1: ['1.7 Activity and radioactive decay', '1.9 Radiopharmaceuticals', '4.11–4.13 PET-CT and SUV', '5.5 Dose in nuclear medicine'],
+    ideas: ['Activity falls exponentially; after each half-life half the activity remains.', 'Short-lived PET tracers must be scheduled around their decay.', 'SUV normalises tissue uptake to injected activity per body weight.'],
+    formula: 'A = A₀·e^(−λt)    λ = ln 2 / T½\nSUV = C_tissue / (A_injected / body mass)',
+    example: '¹⁸F has T½ ≈ 110 min. 400 MBq at 08:00 falls to 200 MBq at about 09:50 and 100 MBq at about 11:40.',
+    task: 'Solve "Late delivery" in Tracer Time with the least tracer wasted, then calculate the activity each patient received at injection.',
+    quiz: [
+      { s: 'A ¹⁸F-FDG dose of 400 MBq is calibrated at 08:00. About how much activity remains at 11:40? (T½ ≈ 110 min)', o: ['300 MBq', '200 MBq', '133 MBq', '100 MBq', '50 MBq'], a: 3, e: '220 minutes is two half-lives, so 400 → 200 → 100 MBq.' },
+      { s: 'Which pair describes technetium-99m?', o: ['Half-life 6 h, gamma emission at 140 keV', 'Half-life 110 min, positron emitter', 'Half-life 8 days, beta and gamma emitter', 'Half-life 73 days, gamma emitter used in HDR', 'Half-life 66 h, pure beta emitter'], a: 0, e: '⁹⁹ᵐTc has a half-life of about 6 h and emits a 140 keV gamma ray, ideal for gamma camera imaging. The others describe ¹⁸F, ¹³¹I, ¹⁹²Ir and ⁹⁹Mo.' },
+      { s: 'The standardised uptake value (SUV) in PET is:', o: ['Counts per second in a region', 'Tissue activity concentration divided by injected activity per unit body mass', 'Injected activity divided by the scan time', 'The ratio of tumour to background counts', 'Activity per voxel corrected only for decay'], a: 1, e: 'SUV = tissue activity concentration ÷ (injected activity ÷ body mass). A uniform distribution through the body gives SUV ≈ 1.' }
+    ]
+  },
+  {
+    id: 6, title: 'Protons and 3D dosimetry', chapter: 'ch6.html', chTitle: 'Stop on the Spot', hours: 3,
+    spm: 'Energy, charged particles, the Bragg peak',
+    msc: 'Proton range and distal fall-off, SOBP, 3D gel and radiochromic dosimetry, gamma analysis',
+    co1: ['4.3 Particle interactions (proton Bragg peak)', '4.4 Dosimetry (isodose curves)'],
+    cr1: ['2.2 Image quality', '2.3 Image reconstruction'],
+    ideas: ['Protons lose energy slowly at first and deposit most of it just before they stop: the Bragg peak.', 'Higher energy means a deeper peak; range rises a little faster than energy.', 'A spread-out Bragg peak (SOBP) sums weighted peaks of different energies to cover the whole target.', '3D dosimeters such as PRESAGE change colour with dose, and optical CT reads the change in 3D.'],
+    formula: 'R ≈ α·Eᵖ    α ≈ 0.0022 cm·MeV⁻ᵖ, p ≈ 1.77 (water, Bragg–Kleeman)\nγ = min √[(Δr/DTA)² + (ΔD/ΔD_M)²]  pass if γ ≤ 1',
+    example: '150 MeV: R ≈ 0.0022 × 150^1.77 ≈ 15.6 cm in water. Doubling the energy to 300 MeV would give about 2^1.77 ≈ 3.4 times the range.',
+    task: 'Cover the target in "Spread it out" in Stop on the Spot, then analyse a PRESAGE sample in the optical CT lab against film and the TPS.',
+    quiz: [
+      { s: 'How does the range of protons in water depend on their initial energy E (Bragg–Kleeman rule)?', o: ['R ∝ E^0.5', 'R ∝ E', 'R ∝ E^1.77', 'R ∝ E^3', 'Range does not depend on energy'], a: 2, e: 'R ≈ αE^p with p ≈ 1.77 in water, so range grows a little faster than energy.' },
+      { s: 'Why is a spread-out Bragg peak (SOBP) used clinically?', o: ['To reduce the entrance dose to zero', 'A single pristine peak is too narrow to cover a target of finite depth', 'To remove the need for range margins', 'To sharpen the lateral penumbra', 'To raise the RBE of the beam'], a: 1, e: 'A pristine peak is only a few millimetres wide. Weighting and summing peaks of several energies gives a uniform dose across the target depth, at the cost of a higher entrance dose.' },
+      { s: 'A PRESAGE dosimeter is read out with optical CT. What property records the dose?', o: ['Change in MR relaxation rate', 'Change in optical attenuation (radiochromic colour change)', 'Change in electrical conductivity', 'Thermoluminescent light output on heating', 'Change in physical density'], a: 1, e: 'PRESAGE is a radiochromic polyurethane: dose produces a colour change, so the optical attenuation coefficient rises with dose. Optical CT reconstructs that change in 3D. Polymer and Fricke gels are usually read by MRI.' },
+      { s: 'In a 2D gamma analysis at 3%/3 mm, a point passes when:', o: ['The dose difference is below 3% and the distance to agreement below 3 mm, both at once', 'Either the dose difference is below 3% or the DTA below 3 mm', 'The combined gamma index, scaled by 3% and 3 mm, is 1 or less', 'At least 95% of points lie within 3 mm of the reference', 'The maximum dose is within 3% of the plan'], a: 2, e: 'Gamma combines both criteria in one metric: dose difference scaled by 3% and distance scaled by 3 mm. A point passes when γ ≤ 1. The pass rate is the percentage of points that pass.' }
+    ]
+  }
+];
+
+let track = store.get('track', 'all');
+const answers = store.get('answers', {}); // { 'u-q': {pick, ok} }
+
+function renderMap() {
+  const tb = document.querySelector('#map tbody');
+  tb.innerHTML = UNITS.map(u => `<tr>
+    <td>${u.id}. ${esc(u.title)}</td>
+    <td data-col="spm">${esc(u.spm)}</td>
+    <td data-col="msc">${esc(u.msc)}</td>
+    <td data-col="co1">${u.co1.map(esc).join('<br>')}</td>
+    <td data-col="cr1">${u.cr1.map(esc).join('<br>')}</td></tr>`).join('');
+  highlight();
+}
+function highlight() {
+  document.querySelectorAll('#map [data-col]').forEach(el => el.classList.toggle('hl', track !== 'all' && el.dataset.col === track));
+  document.querySelectorAll('#tracks button').forEach(b => b.setAttribute('aria-pressed', b.dataset.track === track));
+  document.querySelectorAll('.ref').forEach(r => r.classList.toggle('dim', track !== 'all' && track !== 'msc' && r.dataset.k !== track));
+}
+
+function qid(u, i) { return u.id + '-' + i; }
+function renderUnits() {
+  const box = document.getElementById('units');
+  box.innerHTML = UNITS.map(u => `
+  <article class="unit card" id="unit-${u.id}">
+    <header>
+      <span class="no">${u.id}</span>
+      <div><h3>${esc(u.title)}</h3><p class="sub">Game chapter ${u.id}: ${esc(u.chTitle)} · ${u.hours} h</p></div>
+      <a class="playlink" href="${u.chapter}">Play chapter ${u.id}</a>
+    </header>
+    <div class="refs">
+      ${u.co1.map(r => `<span class="ref" data-k="co1"><b>CO1</b>${esc(r)}</span>`).join('')}
+      ${u.cr1.map(r => `<span class="ref" data-k="cr1"><b>CR1</b>${esc(r)}</span>`).join('')}
+    </div>
+    <div class="grid2">
+      <div class="box">
+        <h4>Tutorial</h4>
+        <ul>${u.ideas.map(i => `<li>${esc(i)}</li>`).join('')}</ul>
+        <div class="formula">${esc(u.formula)}</div>
+        <p class="note"><b>Worked example.</b> ${esc(u.example)}</p>
+      </div>
+      <div class="box task">
+        <h4>Trainee task</h4>
+        <p>${esc(u.task)}</p>
+        <h4 style="margin-top:12px">MSc topic</h4>
+        <p>${esc(u.msc)}</p>
+      </div>
+    </div>
+    <details ${u.quiz.some((q, i) => answers[qid(u, i)]) ? 'open' : ''}>
+      <summary>Single best answer questions (${u.quiz.length})</summary>
+      <div class="quiz" style="margin-top:10px">
+        ${u.quiz.map((q, i) => `
+        <div class="q" data-q="${qid(u, i)}">
+          <p class="stem">${i + 1}. ${esc(q.s)}</p>
+          <div class="opts" role="radiogroup">
+            ${q.o.map((o, j) => `<label><input type="radio" name="q${qid(u, i)}" value="${j}"><span>${String.fromCharCode(65 + j)}. ${esc(o)}</span></label>`).join('')}
+          </div>
+          <div class="qfoot"><button class="check" type="button" disabled>Check answer</button><span class="verdict"></span></div>
+          <p class="expl" hidden>${esc(q.e)}</p>
+        </div>`).join('')}
+      </div>
+    </details>
+  </article>`).join('');
+
+  box.querySelectorAll('.q').forEach(el => {
+    const [uid, qi] = el.dataset.q.split('-').map(Number);
+    const q = UNITS.find(u => u.id === uid).quiz[qi];
+    const btn = el.querySelector('.check');
+    el.querySelectorAll('input').forEach(inp => inp.addEventListener('change', () => { btn.disabled = false; }));
+    btn.addEventListener('click', () => {
+      const sel = el.querySelector('input:checked'); if (!sel) return;
+      const pick = +sel.value, prev = answers[el.dataset.q];
+      answers[el.dataset.q] = { pick, ok: pick === q.a || !!(prev && prev.ok) };
+      store.set('answers', answers);
+      show(el, q, pick);
+      progress();
+    });
+    const a = answers[el.dataset.q];
+    if (a) { const inp = el.querySelector(`input[value="${a.pick}"]`); if (inp) inp.checked = true; btn.disabled = false; show(el, q, a.pick); }
+  });
+}
+function show(el, q, pick) {
+  el.querySelectorAll('label').forEach((l, j) => { l.classList.toggle('right', j === q.a); l.classList.toggle('wrong', j === pick && pick !== q.a); });
+  const v = el.querySelector('.verdict');
+  v.textContent = pick === q.a ? 'Correct.' : 'Not quite: the best answer is ' + String.fromCharCode(65 + q.a) + '.';
+  v.className = 'verdict ' + (pick === q.a ? 'v-ok' : 'v-bad');
+  el.querySelector('.expl').hidden = false;
+}
+function progress() {
+  let total = 0, ok = 0, units = 0;
+  for (const u of UNITS) {
+    let uok = 0;
+    u.quiz.forEach((q, i) => { total++; const a = answers[qid(u, i)]; if (a && a.ok) { ok++; uok++; } });
+    const done = uok === u.quiz.length; if (done) units++;
+    const card = document.getElementById('unit-' + u.id); if (card) card.classList.toggle('done', done);
+  }
+  document.getElementById('qCount').textContent = ok;
+  document.getElementById('qTotal').textContent = total;
+  document.getElementById('qBar').style.width = (100 * ok / total) + '%';
+  document.getElementById('uCount').textContent = `${units} of ${UNITS.length} units complete`;
+}
+function renderPlan() {
+  const rows = UNITS.map(u => `<tr><td>Unit ${u.id}</td><td>${esc(u.title)}: chapter, tutorial, task, questions</td><td class="n">${u.hours}</td></tr>`);
+  rows.push('<tr><td>Lab</td><td>Optical CT lab on MicroHD-OCT</td><td class="n">3</td></tr>');
+  document.getElementById('planBody').innerHTML = rows.join('');
+  document.getElementById('planTotal').textContent = UNITS.reduce((s, u) => s + u.hours, 0) + 3;
+}
+
+document.getElementById('tracks').addEventListener('click', e => {
+  const b = e.target.closest('button[data-track]'); if (!b) return;
+  track = b.dataset.track; store.set('track', track); highlight();
+});
+document.getElementById('resetBtn').addEventListener('click', () => {
+  for (const k of Object.keys(answers)) delete answers[k];
+  store.set('answers', answers); renderUnits(); highlight(); progress();
+});
+
+renderMap(); renderUnits(); renderPlan(); highlight(); progress();
+})();
+</script>
+</body>
+</html>

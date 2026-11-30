@@ -13,6 +13,10 @@ A six-chapter medical physics game for secondary school students (ages 15–17, 
 | 5 | Tracer Time | First clinic, Heavy morning, Late delivery | Half-life and radioactive decay |
 | 6 | Stop on the Spot | One perfect peak, Spread it out, Through the sinus | The Bragg peak and proton range |
 
+## For trainees
+
+The trainee module (https://hafizmz.github.io/beam-on/first-light/trainee.html) turns the six chapters into a short course for MSc Medical Physics and FRCR Part 1 trainees, about 12 hours plus a 3-hour optical CT lab. It is part of the PRGS MicroHD-OCT educational module (Objective 4).
+
 ## For teachers
 
 - Each chapter takes 10–15 minutes and stands alone.
@@ -27,6 +31,7 @@ A six-chapter medical physics game for secondary school students (ages 15–17, 
 - `index.html`: chapter menu, career cards, pathway, teacher notes
 - `ch1.html` … `ch6.html`: the chapters
 - `privacy.html`: privacy notice in English and Bahasa Malaysia
+- `trainee.html`: trainee module for MSc Medical Physics and FRCR Part 1 (CO1 and CR1 physics): syllabus map, tutorials, tasks, practice single best answer questions and the optical CT lab. Uses `common.css` only, so it has no sign-up or demo timer.
 - `common.css`, `common.js`: shared styles, music and sound, progress, sign-up, solution lock
 
 No build step and no server: plain HTML, CSS and JavaScript. Chapter 1 loads three.js from cdnjs for its 3D view. Music and sound effects are generated live with the Web Audio API.
