@@ -1,0 +1,708 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="OCT Lab: a browser practical in optical CT imaging, reconstruction and 3D gel dosimetry, part of the PRGS MicroHD-OCT educational module.">
+<title>OCT Lab · Optical CT imaging and reconstruction practical</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="../first-light/common.css">
+<style>
+/* Layout: step bar; viewer (left) + controls (right); plot + worksheet; results log. */
+.hero h1 span { color: var(--accent); }
+.lede { font-size: 16px; max-width: 70ch; margin: 10px 0 0; text-wrap: pretty; }
+.steps { display: flex; flex-wrap: wrap; gap: 6px; }
+.steps button { font: 600 14px/1 var(--body); padding: 10px 13px; border-radius: 10px; border: 1px solid var(--line); background: var(--board); color: var(--ink); cursor: pointer; display: flex; gap: 8px; align-items: center; }
+.steps button b { font: 800 13px/1 var(--display); width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--paper); border: 1px solid var(--line); }
+.steps button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.steps button[aria-pressed="true"] b { background: var(--accent); color: var(--board); border-color: var(--accent); }
+.lab { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 18px; align-items: start; }
+@media (max-width: 980px) { .lab { grid-template-columns: minmax(0, 1fr); } }
+.viewer { background: var(--board); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: grid; gap: 10px; min-width: 0; }
+.vtabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.vtabs button { font: 600 13px/1 var(--body); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); cursor: pointer; }
+.vtabs button[aria-pressed="true"] { background: var(--ink); color: var(--board); border-color: var(--ink); }
+.vtabs button:disabled { opacity: .4; cursor: not-allowed; }
+.stage { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 62px; gap: 10px; align-items: start; }
+.stage canvas.main { width: 100%; height: auto; aspect-ratio: 1; display: block; border-radius: 8px; background: #000; touch-action: none; cursor: crosshair; }
+.stage canvas.cbar { width: 62px; display: block; }
+.readout { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font: 500 13px/1.3 var(--mono); color: var(--muted); min-height: 18px; }
+.vcap { font-size: 13px; color: var(--muted); margin: 0; }
+.panel h2 { font: 800 18px/1.2 var(--display); }
+.ctl { display: grid; gap: 10px; }
+.ctl .field select, .ctl .field input[type="number"], .ctl .field input[type="text"] { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--paper); color: var(--ink); font: 14px var(--body); }
+.ctl .check { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.ctl .hint { font-size: 13px; color: var(--muted); margin: 0; }
+.btn { border: 0; border-radius: 10px; padding: 11px 14px; background: var(--accent); color: var(--board); font: 700 15px/1 var(--body); cursor: pointer; }
+.btn.beam { background: var(--beam); color: var(--beam-ink); font: 800 17px/1 var(--display); padding: 13px; }
+.btn.line { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+.btn:disabled { opacity: .5; cursor: progress; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.btns .btn { flex: 1 1 auto; }
+.tools { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.metrics { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 14px; margin: 0; }
+.metrics dt { color: var(--muted); }
+.metrics dd { margin: 0; font: 500 14px/1.3 var(--mono); text-align: right; font-variant-numeric: tabular-nums; }
+.status { font-size: 13px; color: var(--muted); margin: 0; min-height: 18px; }
+.status.err { color: var(--bad); }
+.lower { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 980px) { .lower { grid-template-columns: minmax(0, 1fr); } }
+.plotcard canvas { width: 100%; height: 300px; display: block; }
+.ptabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.ptabs button { font: 600 12px/1 var(--body); padding: 7px 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); cursor: pointer; }
+.ptabs button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.ptabs button:disabled { opacity: .4; cursor: not-allowed; }
+.sheet h3 { font: 800 20px/1.15 var(--display); margin: 0 0 4px; }
+.sheet .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.sheet .tag { font: 500 12px/1.2 var(--mono); padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--paper); }
+.sheet .tag b { color: var(--accent); margin-right: 4px; }
+.sheet h4 { font: 600 14px/1.2 var(--display); margin: 12px 0 4px; }
+.sheet ol, .sheet ul { margin: 0; padding-left: 20px; font-size: 14px; display: grid; gap: 4px; }
+.sheet p { margin: 0; font-size: 14px; }
+.log { width: 100%; border-collapse: collapse; font-size: 13px; }
+.log th, .log td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.log th { font: 500 11px/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.log td.v { font-family: var(--mono); white-space: nowrap; }
+.scroll { overflow-x: auto; }
+.drop { border: 2px dashed var(--line); border-radius: 12px; padding: 14px; text-align: center; font-size: 14px; color: var(--muted); }
+.drop.over { border-color: var(--accent); color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">PRGS MicroHD-OCT · Educational module · Practical sessions</div>
+    <div class="eyebrow"><a href="../first-light/trainee.html">Trainee course</a> · <a href="../first-light/">Beam On: First Light</a></div>
+  </header>
+  <section class="hero">
+    <h1>OCT Lab: <span>optical CT imaging and reconstruction</span></h1>
+    <p class="lede">Scan a radiochromic gel sample with a parallel-beam optical CT scanner, reconstruct it with filtered back projection, measure image quality, and turn the image into dose. Every step runs in your browser, and you can analyse a slice from a real MicroHD-OCT scan in Practical 6.</p>
+  </section>
+
+  <nav class="steps" id="steps" aria-label="Practicals"></nav>
+
+  <section class="lab">
+    <div class="viewer">
+      <div class="vtabs" id="vtabs" role="group" aria-label="View"></div>
+      <div class="stage">
+        <canvas class="main" id="view" width="560" height="560" aria-label="Image view"></canvas>
+        <canvas class="cbar" id="cbar" width="62" height="560" aria-hidden="true"></canvas>
+      </div>
+      <div class="readout"><span id="hover">Move over the image to read values.</span><span id="vunit"></span></div>
+      <p class="vcap" id="vcap"></p>
+    </div>
+    <aside class="panel card">
+      <div id="controls" class="ctl"></div>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </aside>
+  </section>
+
+  <section class="lower">
+    <div class="card plotcard">
+      <div class="ptabs" id="ptabs" role="group" aria-label="Plot"></div>
+      <canvas id="plot" width="760" height="300" aria-label="Plot"></canvas>
+      <p class="vcap" id="pcap" style="margin-top:6px"></p>
+    </div>
+    <div class="card sheet" id="sheet"></div>
+  </section>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap">
+      <h2 style="font:800 20px/1.2 var(--display);margin:0">Results log</h2>
+      <div class="btns"><button class="btn line" id="csvBtn" type="button">Download CSV</button><button class="btn line" id="clearLog" type="button">Clear log</button></div>
+    </div>
+    <p class="vcap" style="margin:6px 0 8px">Press <b>Log</b> next to any measurement to record it with the scan settings. Hand in the CSV with your practical report.</p>
+    <div class="scroll"><table class="log"><thead><tr><th>Time</th><th>Practical</th><th>Measurement</th><th>Value</th><th>Settings</th></tr></thead><tbody id="logBody"></tbody></table></div>
+  </div>
+
+  <footer>OCT Lab simulates a parallel-beam optical CT scanner in 2D (one slice); a 3D volume is a stack of such slices. Attenuation is relative to the matching liquid, and refraction, stray light and detector defects are simplified models for teaching. Proton depth doses use the Bragg–Kleeman range rule with range straggling. Part of the PRGS MicroHD-OCT educational module (Objective 4). Made by <a href="https://hafizmz.github.io/" target="_blank" rel="noopener">Hafiz M Zin</a>, Pusat Kanser Tun Abdullah Ahmad Badawi, USM.</footer>
+</div>
+
+<script src="core.js"></script>
+<script>
+(function () {
+'use strict';
+const $ = id => document.getElementById(id);
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (v, d = 2) => (v == null || !isFinite(v)) ? '–' : Number(v).toFixed(d);
+const KEY = 'octlab:';
+const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(KEY + k)); return v == null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) {} } };
+
+/* ---------------- state ---------------- */
+const S = {
+  step: 1, view: 'sample', plot: 'none', tool: 'roi', roiR: 4,
+  phantom: 'proton', N: 192, muBaseCm: 0.02, kCm: 0.03,
+  nProj: 180, range: 180, bits: 12, frames: 4, read: 10, stray: 0, refraction: 0, defect: 'none',
+  filter: 'ramlak', cutoff: 1, subtract: true,
+  g: null, ph: null, ang: null, scan: null, rec: null, dose: null, gam: null, cal: store.get('cal', null),
+  roi: null, line: null, prof: null, mtf: null, calPts: null, upload: null,
+  ddPct: 3, dtaMm: 3, thrPct: 10
+};
+let LOG = store.get('log', []);
+
+/* ---------------- practicals ---------------- */
+const STEPS = [
+  { n: 1, name: 'Sample', views: ['sample'],
+    title: 'Practical 1 · The sample and the measurement principle',
+    tags: [['MSc', '3D dosimetry: radiochromic dosimeters'], ['CO1', '4.4 Radiation dosimetry'], ['CR1', '2.1 Structure of images']],
+    aim: 'Understand what optical CT measures in a radiochromic gel dosimeter, and how attenuation relates to dose.',
+    method: ['Choose each sample in turn and look at its dose map.', 'Read the equation in the panel: the irradiated gel darkens, so its optical attenuation coefficient rises with dose.', 'Note the sample radius and the field of view.'],
+    questions: ['Why is the sample scanned in a tank of refractive-index matching liquid?', 'Why scan the sample before irradiation as well as after?', 'For a sensitivity of 0.03 cm⁻¹ Gy⁻¹, what attenuation change does 4 Gy produce?'] },
+  { n: 2, name: 'Scan', views: ['sample', 'sino'],
+    title: 'Practical 2 · Acquisition: from light to line integrals',
+    tags: [['MSc', 'Image acquisition, detectors, noise'], ['CR1', '2.2 Image quality'], ['CR1', '6.1–6.3 CT acquisition']],
+    aim: 'See how the camera turns transmitted light into projections, and how acquisition settings change the raw data.',
+    method: ['Scan the uniform sample with 8 bits and 1 frame, then with 12 bits and 16 frames. Compare the transmission profiles.', 'Look at the sinogram: each row is one projection angle.', 'Add 2% stray light and look at the darkest rays.'],
+    questions: ['What is the transmission through the centre of the uniform sample? Check it against exp(−μ·path).', 'Why does a point in the sample trace a sine wave in the sinogram?', 'Why does stray light affect the darkest (most attenuating) rays most?'] },
+  { n: 3, name: 'Reconstruct', views: ['sino', 'rec'],
+    title: 'Practical 3 · Filtered back projection',
+    tags: [['MSc', 'Tomographic reconstruction'], ['CR1', '2.3 Image reconstruction'], ['CR1', '6.4 CT image reconstruction']],
+    aim: 'Reconstruct the slice, and see why back projection needs a filter and enough angles.',
+    method: ['Reconstruct with no filter, then with Ram-Lak. Use Animate to watch the image build up angle by angle.', 'Reduce the projections to 18 and look for streaks. Try a 120° angular range.', 'Compare Ram-Lak and Hann filters for noise and sharpness.'],
+    questions: ['Why is unfiltered back projection blurred (a 1/r point spread)?', 'Roughly how many projections over 180° does a detector with N pixels need? (Hint: π/2 × N.)', 'What does the Hann window trade away to reduce noise?'] },
+  { n: 4, name: 'Image quality', views: ['rec'],
+    title: 'Practical 4 · Image quality: noise, uniformity, resolution, artefacts',
+    tags: [['MSc', 'Image quality metrics'], ['CR1', '2.2 Image quality'], ['CR1', '2.4 Quality assurance']],
+    aim: 'Measure noise, uniformity and spatial resolution (MTF), and recognise common optical CT artefacts.',
+    method: ['Scan the uniform sample and press Noise and uniformity. Repeat with 1, 4 and 16 frames.', 'Scan the resolution phantom and press MTF. Compare Ram-Lak and Hann filters.', 'Add a detector defect (new after the pre-scan) and refraction mismatch. Describe the artefacts.'],
+    questions: ['How does noise change with the number of averaged frames? Does it follow 1/√n?', 'What MTF50 do you measure, and how does it compare with the Nyquist frequency?', 'Why does a detector defect produce a ring, and why does pre-scan subtraction remove a defect that was present in both scans?'] },
+  { n: 5, name: 'Dosimetry', views: ['rec', 'dose', 'ref', 'gamma'],
+    title: 'Practical 5 · Calibration, dose and gamma analysis',
+    tags: [['MSc', 'Dose verification, gamma analysis'], ['CO1', '4.3 Proton Bragg peak'], ['CO1', '4.4 Dosimetry, isodose curves']],
+    aim: 'Calibrate the dosimeter, convert the proton sample to dose and compare it with the plan.',
+    method: ['Scan and reconstruct the calibration phantom, then press Fit calibration.', 'Scan and reconstruct a proton sample, then press Convert to dose.', 'Measure the lateral profile (FWHM, penumbra) and the depth dose (distal fall-off), then run gamma at 3%/3 mm and 2%/2 mm.'],
+    questions: ['Is the calibration linear? What is its slope, and what does the intercept mean?', 'How do FWHM, penumbra and distal fall-off compare with the plan?', 'Where do the failing gamma points sit, and why?'] },
+  { n: 6, name: 'Your scan', views: ['upload'],
+    title: 'Practical 6 · Analyse a real MicroHD-OCT slice',
+    tags: [['MSc', 'Practical dosimetry'], ['CR1', '2.2 Image quality'], ['CO1', '4.4 Dosimetry']],
+    aim: 'Apply the same measurements to a reconstructed slice from the MicroHD-OCT scanner.',
+    method: ['Export a slice from the MicroHD-OCT software as CSV (values) or PNG (grey levels).', 'Load it here and set the pixel size and the value scale.', 'Measure ROI noise, uniformity and profiles, and log your results.'],
+    questions: ['How does the noise in the real slice compare with the simulation at similar settings?', 'Which artefacts can you see, and which practical showed them?'] }
+];
+
+const VIEWS = { sample: 'Sample (plan dose)', sino: 'Sinogram', rec: 'Reconstruction', dose: 'Measured dose', ref: 'Plan dose', gamma: 'Gamma map', upload: 'Your slice' };
+const PLOTS = { trans: 'Transmission', profile: 'Profile', cal: 'Calibration', mtf: 'MTF', depth: 'Depth dose', lateral: 'Lateral profile' };
+
+/* ---------------- logging ---------------- */
+function settings() {
+  if (S.step === 6) return S.upload ? `file ${S.upload.name}, pixel ${S.upload.px} mm` : '';
+  return `${S.phantom}, N=${S.N}, ${S.nProj} proj/${S.range}°, ${S.bits}-bit×${S.frames}, stray ${S.stray}%, refr ${S.refraction} mm, defect ${S.defect}, ${S.filter}${S.filter !== 'none' ? ' cut ' + S.cutoff : ''}${S.subtract ? ', pre-scan subtracted' : ''}`;
+}
+function log(what, value) {
+  const t = new Date();
+  LOG.push({ t: t.toISOString(), time: t.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), step: S.step, what, value, settings: settings() });
+  store.set('log', LOG); renderLog(); status('Logged: ' + what + ' = ' + value);
+}
+function renderLog() {
+  $('logBody').innerHTML = LOG.length ? LOG.slice().reverse().map(r => `<tr><td>${esc(r.time)}</td><td>${r.step}</td><td>${esc(r.what)}</td><td class="v">${esc(r.value)}</td><td>${esc(r.settings)}</td></tr>`).join('')
+    : '<tr><td colspan="5" style="color:var(--muted)">Nothing logged yet.</td></tr>';
+}
+$('csvBtn').onclick = () => {
+  const rows = [['time', 'practical', 'measurement', 'value', 'settings'], ...LOG.map(r => [r.t, r.step, r.what, r.value, r.settings])];
+  const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'octlab-results.csv'; a.click(); URL.revokeObjectURL(a.href);
+};
+$('clearLog').onclick = () => { LOG = []; store.set('log', LOG); renderLog(); };
+function status(msg, err) { const s = $('status'); s.textContent = msg || ''; s.classList.toggle('err', !!err); }
+
+/* ---------------- colour maps ---------------- */
+const VIR = [[68, 1, 84], [59, 82, 139], [33, 145, 140], [94, 201, 98], [253, 231, 37]];
+function cmap(name, t) {
+  t = Math.max(0, Math.min(1, t));
+  if (name === 'gray') { const v = Math.round(255 * t); return [v, v, v]; }
+  if (name === 'gamma') { // 0..2 mapped to 0..1; green below 1, amber to red above
+    const gv = t * 2; if (gv <= 1) { const a = gv; return [Math.round(30 + 60 * a), Math.round(120 + 90 * a), Math.round(80 + 20 * a)]; }
+    const a = Math.min(1, gv - 1); return [Math.round(240), Math.round(170 - 120 * a), Math.round(40)]; }
+  const x = t * (VIR.length - 1), i = Math.min(VIR.length - 2, Math.floor(x)), f = x - i;
+  return VIR[i].map((c, k) => Math.round(c + (VIR[i + 1][k] - c) * f));
+}
+
+/* ---------------- image view ---------------- */
+const view = $('view'), vctx = view.getContext('2d'), off = document.createElement('canvas'), octx = off.getContext('2d');
+function currentImage() {
+  const g = S.g;
+  switch (S.view) {
+    case 'sample': return S.ph && { img: S.ph.D, w: g.N, h: g.N, lo: 0, hi: maxOf(S.ph.D) || 1, map: 'vir', unit: 'Gy', label: 'Plan dose', geo: true };
+    case 'ref': return S.ph && { img: S.ph.D, w: g.N, h: g.N, lo: 0, hi: maxOf(S.ph.D) || 1, map: 'vir', unit: 'Gy', label: 'Plan dose', geo: true };
+    case 'sino': return S.scan && { img: S.scan.post.Pm, w: g.N, h: S.ang.length, lo: 0, hi: maxOf(S.scan.post.Pm) || 1, map: 'gray', unit: 'ln(I₀/I)', label: 'Projection value', geo: false };
+    case 'rec': { if (!S.rec) return null; const im = S.rec.show; const [lo, hi] = range(im, S.ph && S.ph.inside); return { img: im, w: g.N, h: g.N, lo, hi, map: 'gray', unit: 'cm⁻¹', label: S.subtract ? 'Δμ (post − pre)' : 'μ (post only)', geo: true, scale: 10 }; }
+    case 'dose': return S.dose && { img: S.dose, w: g.N, h: g.N, lo: 0, hi: Math.max(maxOf(S.ph.D), 1), map: 'vir', unit: 'Gy', label: 'Measured dose', geo: true };
+    case 'gamma': return S.gam && { img: S.gam.G, w: g.N, h: g.N, lo: 0, hi: 2, map: 'gamma', unit: 'γ', label: 'Gamma index', geo: true };
+    case 'upload': { const u = S.upload; if (!u) return null; const [lo, hi] = range(u.img); return { img: u.img, w: u.g.N, h: u.g.N, lo, hi, map: 'gray', unit: u.unit, label: 'Your slice', geo: true, g: u.g }; }
+  }
+  return null;
+}
+function maxOf(a) { let m = -Infinity; for (const v of a) if (isFinite(v) && v > m) m = v; return m; }
+function range(a, mask) {
+  const vals = []; for (let i = 0; i < a.length; i += 3) if ((!mask || mask[i]) && isFinite(a[i])) vals.push(a[i]);
+  if (!vals.length) return [0, 1]; vals.sort((x, y) => x - y);
+  let lo = vals[Math.floor(vals.length * 0.005)], hi = vals[Math.floor(vals.length * 0.995)];
+  if (mask) lo = Math.min(lo, 0);
+  if (hi - lo < 1e-9) hi = lo + 1e-6; return [lo, hi];
+}
+function geoOf(im) { return im.g || S.g; }
+function drawView() {
+  const im = currentImage(), W = view.width;
+  vctx.fillStyle = '#05080b'; vctx.fillRect(0, 0, W, W);
+  $('vunit').textContent = im ? `${im.label} (${im.unit})` : '';
+  drawCbar(im);
+  if (!im) { vctx.fillStyle = '#8aa'; vctx.font = '16px sans-serif'; vctx.textAlign = 'center'; vctx.fillText(emptyText(), W / 2, W / 2); return; }
+  off.width = im.w; off.height = im.h;
+  const id = octx.createImageData(im.w, im.h);
+  for (let k = 0; k < im.w * im.h; k++) {
+    const v = im.img[k], o = 4 * k;
+    if (!isFinite(v)) { id.data[o] = 20; id.data[o + 1] = 26; id.data[o + 2] = 32; id.data[o + 3] = 255; continue; }
+    const c = cmap(im.map, (v - im.lo) / (im.hi - im.lo));
+    id.data[o] = c[0]; id.data[o + 1] = c[1]; id.data[o + 2] = c[2]; id.data[o + 3] = 255;
+  }
+  octx.putImageData(id, 0, 0);
+  vctx.imageSmoothingEnabled = !im.geo || im.w < 300 ? false : true;
+  vctx.drawImage(off, 0, 0, W, W);
+  if (im.geo) overlays(im);
+  else { // sinogram axes
+    vctx.fillStyle = 'rgba(255,255,255,.8)'; vctx.font = '13px sans-serif'; vctx.textAlign = 'left';
+    vctx.fillText('detector position →', 10, W - 10); vctx.save(); vctx.translate(16, 20); vctx.rotate(Math.PI / 2); vctx.fillText(`angle 0–${S.range}° →`, 0, 0); vctx.restore();
+    const a = S.transAngle || 0, y = (a + 0.5) / S.ang.length * W; vctx.strokeStyle = css('--beam'); vctx.setLineDash([6, 4]); vctx.beginPath(); vctx.moveTo(0, y); vctx.lineTo(W, y); vctx.stroke(); vctx.setLineDash([]);
+  }
+}
+function emptyText() {
+  if (S.view === 'upload') return 'Load a slice in the panel →';
+  if (S.view === 'sino') return 'Run a scan first';
+  if (S.view === 'rec') return 'Reconstruct first';
+  if (S.view === 'dose') return 'Convert to dose first';
+  if (S.view === 'gamma') return 'Run gamma first';
+  return '';
+}
+function mm2c(g, x, y) { const W = view.width, s = W / (g.N * g.px); return [(x + g.N * g.px / 2) * s, (y + g.N * g.px / 2) * s]; }
+function overlays(im) {
+  const g = geoOf(im), W = view.width, s = W / (g.N * g.px);
+  if (S.view !== 'upload') { const [cx, cy] = mm2c(g, 0, 0); vctx.strokeStyle = 'rgba(255,255,255,.25)'; vctx.lineWidth = 1; vctx.beginPath(); vctx.arc(cx, cy, OCT.SAMPLE_R * s, 0, 2 * Math.PI); vctx.stroke(); }
+  // 10 mm scale bar
+  vctx.strokeStyle = '#fff'; vctx.lineWidth = 3; vctx.beginPath(); vctx.moveTo(14, W - 16); vctx.lineTo(14 + 10 * s, W - 16); vctx.stroke();
+  vctx.fillStyle = '#fff'; vctx.font = '12px sans-serif'; vctx.textAlign = 'left'; vctx.fillText('10 mm', 14, W - 24);
+  if (S.view === 'sample' || S.view === 'ref') { vctx.fillStyle = 'rgba(255,255,255,.75)'; if (S.phantom === 'proton' || S.phantom === 'pristine') { vctx.textAlign = 'center'; vctx.fillText('↓ proton beam', W / 2, 18); } }
+  if (S.roi && S.roi.view === roiKey()) { const [x, y] = mm2c(g, S.roi.x, S.roi.y); vctx.strokeStyle = css('--beam'); vctx.lineWidth = 2; vctx.beginPath(); vctx.arc(x, y, S.roi.r * s, 0, 2 * Math.PI); vctx.stroke(); }
+  if (S.line && S.line.view === roiKey()) { const [a, b] = mm2c(g, S.line.x0, S.line.y0), [c, d] = mm2c(g, S.line.x1, S.line.y1); vctx.strokeStyle = css('--beam'); vctx.lineWidth = 2; vctx.beginPath(); vctx.moveTo(a, b); vctx.lineTo(c, d); vctx.stroke(); vctx.fillStyle = css('--beam'); vctx.beginPath(); vctx.arc(a, b, 4, 0, 7); vctx.fill(); }
+  if (S.autoRois && S.autoRois.view === roiKey()) { vctx.strokeStyle = 'rgba(82,184,216,.9)'; vctx.lineWidth = 1.5; for (const r of S.autoRois.list) { const [x, y] = mm2c(g, r.x, r.y); vctx.beginPath(); vctx.arc(x, y, r.r * s, 0, 2 * Math.PI); vctx.stroke(); } }
+}
+function roiKey() { return S.view === 'upload' ? 'upload' : 'scan'; }
+function drawCbar(im) {
+  const c = $('cbar'), x = c.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1), H = Math.max(120, Math.round(view.getBoundingClientRect().height));
+  c.style.height = H + 'px'; c.width = Math.round(62 * dpr); c.height = Math.round(H * dpr); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, 62, H);
+  if (!im) return;
+  for (let y = 0; y < H - 30; y++) { const t = 1 - y / (H - 31), col = cmap(im.map, t); x.fillStyle = `rgb(${col})`; x.fillRect(0, y + 10, 14, 1); }
+  x.fillStyle = css('--ink'); x.font = '11px ' + css('--mono'); x.textAlign = 'left';
+  const sc = im.scale || 1;
+  for (let k = 0; k <= 4; k++) { const t = k / 4, y = 10 + (1 - t) * (H - 31), v = (im.lo + (im.hi - im.lo) * t) * sc; x.fillRect(14, y, 4, 1); x.fillText(v.toFixed(Math.abs(im.hi * sc) < 1 ? 3 : Math.abs(im.hi * sc) < 10 ? 2 : 0), 20, y + 4); }
+}
+
+/* pointer: hover read-out, ROI click, profile drag */
+function evMM(e) { const im = currentImage(); if (!im || !im.geo) return null; const g = geoOf(im), r = view.getBoundingClientRect(); const fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height; return { x: (fx - 0.5) * g.N * g.px, y: (fy - 0.5) * g.N * g.px, g, im }; }
+let drag = null;
+view.addEventListener('pointermove', e => {
+  const im = currentImage();
+  if (im && !im.geo) { const r = view.getBoundingClientRect(); const a = Math.floor((e.clientY - r.top) / r.height * im.h), t = Math.floor((e.clientX - r.left) / r.width * im.w); if (a >= 0 && a < im.h && t >= 0 && t < im.w) $('hover').textContent = `angle ${fmt(S.ang[a] * 180 / Math.PI, 1)}°, bin ${t}: ${fmt(im.img[a * im.w + t], 3)}`; return; }
+  const p = evMM(e); if (!p) return;
+  const { g, im: m } = p, i = Math.round(p.x / g.px + g.c), j = Math.round(p.y / g.px + g.c);
+  if (i >= 0 && j >= 0 && i < g.N && j < g.N) { const v = m.img[j * g.N + i] * (m.scale || 1); $('hover').textContent = `x ${fmt(p.x, 1)} mm, y ${fmt(p.y, 1)} mm: ${isFinite(v) ? (Math.abs(v) < 0.1 && v !== 0 ? v.toExponential(2) : v.toFixed(3)) : '–'} ${m.unit}`; }
+  if (drag) { S.line = { view: roiKey(), x0: drag.x, y0: drag.y, x1: p.x, y1: p.y }; drawView(); }
+});
+view.addEventListener('pointerdown', e => {
+  const im = currentImage();
+  if (im && !im.geo && S.view === 'sino') { const r = view.getBoundingClientRect(); S.transAngle = Math.max(0, Math.min(S.ang.length - 1, Math.floor((e.clientY - r.top) / r.height * S.ang.length))); setPlot('trans'); drawView(); return; }
+  const p = evMM(e); if (!p) return;
+  if (S.tool === 'line') { drag = { x: p.x, y: p.y }; view.setPointerCapture(e.pointerId); }
+  else { S.roi = { view: roiKey(), x: p.x, y: p.y, r: S.roiR }; measureRoi(); drawView(); }
+});
+view.addEventListener('pointerup', () => { if (drag) { drag = null; if (S.line) { measureLine(); setPlot('profile'); } drawView(); } });
+
+function activeImage() { // what ROI and profile tools measure, in display units
+  const im = currentImage(); if (!im || !im.geo) return null;
+  const sc = im.scale || 1; return { img: sc === 1 ? im.img : im.img.map(v => v * sc), g: geoOf(im), unit: im.unit, label: im.label };
+}
+function measureRoi() {
+  const a = activeImage(); if (!a || !S.roi) return;
+  const st = OCT.roiStats(a.img, a.g, S.roi.x, S.roi.y, S.roi.r);
+  S.roiStat = { ...st, unit: a.unit, label: a.label };
+  renderControls();
+}
+function measureLine() {
+  const a = activeImage(); if (!a || !S.line) return;
+  const L = S.line, p = OCT.profile(a.img, a.g, L.x0, L.y0, L.x1, L.y1);
+  const series = [{ name: a.label, d: p.d, v: p.v, color: css('--accent') }];
+  if (S.view !== 'upload' && S.view !== 'sino' && S.ph && (S.view === 'dose' || S.view === 'ref')) {
+    const r = OCT.profile(S.ph.D, S.g, L.x0, L.y0, L.x1, L.y1); series.push({ name: 'Plan', d: r.d, v: r.v, color: css('--beam'), dash: true });
+  }
+  S.prof = { series, unit: a.unit };
+}
+
+/* ---------------- plots ---------------- */
+const plot = $('plot'), pctx = plot.getContext('2d');
+function setPlot(k) { S.plot = k; renderPlotTabs(); drawPlot(); }
+function renderPlotTabs() {
+  const avail = { trans: !!S.scan, profile: !!S.prof, cal: !!S.calPts, mtf: !!S.mtf, depth: !!S.depthP, lateral: !!S.latP };
+  $('ptabs').innerHTML = Object.entries(PLOTS).map(([k, n]) => `<button type="button" data-p="${k}" aria-pressed="${S.plot === k}" ${avail[k] ? '' : 'disabled'}>${n}</button>`).join('');
+}
+$('ptabs').addEventListener('click', e => { const b = e.target.closest('button[data-p]'); if (b && !b.disabled) setPlot(b.dataset.p); });
+function fitPlot() { const r = plot.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1); plot.width = Math.round(r.width * dpr); plot.height = Math.round(300 * dpr); pctx.setTransform(dpr, 0, 0, dpr, 0, 0); return { W: r.width, H: 300 }; }
+function lineChart(o) {
+  const { W, H } = fitPlot(), m = { l: 58, r: 14, t: 26, b: 40 };
+  pctx.clearRect(0, 0, W, H);
+  const xs = o.series.flatMap(s => s.d), ys = o.series.flatMap(s => s.v).filter(isFinite);
+  let x0 = o.xr ? o.xr[0] : Math.min(...xs), x1 = o.xr ? o.xr[1] : Math.max(...xs);
+  let y0 = o.yr ? o.yr[0] : Math.min(0, Math.min(...ys)), y1 = o.yr ? o.yr[1] : Math.max(...ys) * 1.08;
+  if (y1 - y0 < 1e-12) y1 = y0 + 1;
+  const X = v => m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r), Y = v => H - m.b - (v - y0) / (y1 - y0) * (H - m.t - m.b);
+  pctx.strokeStyle = css('--line'); pctx.fillStyle = css('--muted'); pctx.font = '11px ' + css('--mono'); pctx.lineWidth = 1;
+  const nice = (a, b, n) => { const st = Math.pow(10, Math.floor(Math.log10((b - a) / n))); const err = (b - a) / n / st; const s = st * (err >= 7.5 ? 10 : err >= 3.5 ? 5 : err >= 1.5 ? 2 : 1); const out = []; for (let v = Math.ceil(a / s) * s; v <= b + 1e-9; v += s) out.push(+v.toPrecision(10)); return out; };
+  pctx.textAlign = 'right';
+  for (const v of nice(y0, y1, 5)) { const y = Y(v); pctx.beginPath(); pctx.moveTo(m.l, y); pctx.lineTo(W - m.r, y); pctx.stroke(); pctx.fillText(Math.abs(v) < 0.01 && v !== 0 ? v.toExponential(1) : String(+v.toFixed(4)), m.l - 6, y + 4); }
+  pctx.textAlign = 'center';
+  for (const v of nice(x0, x1, 7)) { const x = X(v); pctx.fillText(String(+v.toFixed(3)), x, H - m.b + 16); }
+  pctx.fillStyle = css('--ink'); pctx.font = '12px ' + css('--body');
+  pctx.fillText(o.xlabel, (m.l + W - m.r) / 2, H - 6);
+  pctx.save(); pctx.translate(14, (m.t + H - m.b) / 2); pctx.rotate(-Math.PI / 2); pctx.fillText(o.ylabel, 0, 0); pctx.restore();
+  (o.hlines || []).forEach(h => { pctx.strokeStyle = css('--muted'); pctx.setLineDash([3, 4]); pctx.beginPath(); pctx.moveTo(m.l, Y(h.y)); pctx.lineTo(W - m.r, Y(h.y)); pctx.stroke(); pctx.setLineDash([]); pctx.fillStyle = css('--muted'); pctx.textAlign = 'left'; pctx.fillText(h.label, m.l + 4, Y(h.y) - 4); });
+  (o.vlines || []).forEach(h => { pctx.strokeStyle = css('--muted'); pctx.setLineDash([3, 4]); pctx.beginPath(); pctx.moveTo(X(h.x), m.t); pctx.lineTo(X(h.x), H - m.b); pctx.stroke(); pctx.setLineDash([]); pctx.fillStyle = css('--muted'); pctx.textAlign = 'left'; pctx.fillText(h.label, X(h.x) + 4, m.t + 10); });
+  pctx.save(); pctx.beginPath(); pctx.rect(m.l, m.t, W - m.l - m.r, H - m.t - m.b); pctx.clip();
+  for (const s of o.series) {
+    pctx.strokeStyle = s.color; pctx.fillStyle = s.color; pctx.lineWidth = 2; pctx.setLineDash(s.dash ? [6, 4] : []);
+    if (s.points) { s.d.forEach((d, i) => { pctx.beginPath(); pctx.arc(X(d), Y(s.v[i]), 4, 0, 7); pctx.fill(); }); continue; }
+    pctx.beginPath(); let st = false; s.d.forEach((d, i) => { const v = s.v[i]; if (!isFinite(v)) { st = false; return; } if (!st) { pctx.moveTo(X(d), Y(v)); st = true; } else pctx.lineTo(X(d), Y(v)); }); pctx.stroke();
+  }
+  pctx.restore(); pctx.setLineDash([]);
+  let lx = m.l + 6; pctx.font = '12px ' + css('--body'); pctx.textAlign = 'left';
+  for (const s of o.series) { if (!s.name) continue; pctx.fillStyle = s.color; pctx.fillRect(lx, 8, 14, 3); pctx.fillStyle = css('--ink'); pctx.fillText(s.name, lx + 18, 14); lx += 26 + pctx.measureText(s.name).width; }
+}
+function drawPlot() {
+  const cap = $('pcap'); cap.textContent = '';
+  const { W, H } = fitPlot(); pctx.clearRect(0, 0, W, H);
+  const k = S.plot;
+  if (k === 'trans' && S.scan) {
+    const a = S.transAngle || 0, N = S.g.N, d = [], v = [], vp = [];
+    for (let t = 0; t < N; t++) { d.push((t - S.g.c) * S.g.px); v.push(S.scan.post.I[a * N + t] / S.scan.post.I0); vp.push(S.scan.pre.I[a * N + t] / S.scan.pre.I0); }
+    lineChart({ series: [{ name: 'Before irradiation', d, v: vp, color: css('--muted'), dash: true }, { name: 'After irradiation', d, v, color: css('--accent') }], xlabel: 'Detector position (mm)', ylabel: 'Transmission I / I₀', yr: [0, 1.1] });
+    cap.textContent = `Projection at ${fmt(S.ang[a] * 180 / Math.PI, 1)}° (click the sinogram to choose another angle). Grey levels: ${S.bits}-bit, ${S.frames} frame${S.frames > 1 ? 's' : ''} averaged.`;
+  } else if (k === 'profile' && S.prof) {
+    lineChart({ series: S.prof.series, xlabel: 'Distance along line (mm)', ylabel: S.prof.unit });
+    cap.textContent = 'Drag on the image with the Profile tool to draw a new line.';
+  } else if (k === 'cal' && S.calPts) {
+    const p = S.calPts, f = S.cal; const xs = [0, 9];
+    lineChart({ series: [{ name: 'Inserts', d: p.map(q => q.dose), v: p.map(q => q.mean * 10), color: css('--accent'), points: true }, { name: 'Linear fit', d: xs, v: xs.map(x => (f.m * x + f.b) * 10), color: css('--beam'), dash: true }], xlabel: 'Dose (Gy)', ylabel: 'Δμ (cm⁻¹)', xr: [0, 9] });
+    cap.textContent = `Fit: Δμ = ${fmt(f.m * 10, 4)} cm⁻¹ Gy⁻¹ × D ${f.b < 0 ? '−' : '+'} ${fmt(Math.abs(f.b * 10), 4)} cm⁻¹, R² = ${fmt(f.r2, 4)}.`;
+  } else if (k === 'mtf' && S.mtf) {
+    lineChart({ series: [{ name: 'MTF', d: S.mtf.fs, v: S.mtf.mtf, color: css('--accent') }], xlabel: 'Spatial frequency (lp/mm)', ylabel: 'MTF', yr: [0, 1.1], hlines: [{ y: 0.5, label: '50%' }, { y: 0.1, label: '10%' }], vlines: [{ x: S.mtf.fNy, label: 'Nyquist' }] });
+    cap.textContent = `Edge method on the 5 Gy disc: MTF50 ${fmt(S.mtf.mtf50)} lp/mm, MTF10 ${S.mtf.mtf10 ? fmt(S.mtf.mtf10) + ' lp/mm' : 'above Nyquist'}; Nyquist ${fmt(S.mtf.fNy)} lp/mm.`;
+  } else if (k === 'depth' && S.depthP) {
+    lineChart({ series: [{ name: 'Measured', d: S.depthP.d, v: S.depthP.m, color: css('--accent') }, { name: 'Plan', d: S.depthP.d, v: S.depthP.r, color: css('--beam'), dash: true }], xlabel: 'Depth in sample (mm)', ylabel: 'Dose (Gy)' });
+    cap.textContent = 'Central-axis depth dose. The protons enter at depth 0 (top of the sample).';
+  } else if (k === 'lateral' && S.latP) {
+    lineChart({ series: [{ name: 'Measured', d: S.latP.d, v: S.latP.m, color: css('--accent') }, { name: 'Plan', d: S.latP.d, v: S.latP.r, color: css('--beam'), dash: true }], xlabel: 'Lateral position (mm)', ylabel: 'Dose (Gy)' });
+    cap.textContent = `Lateral profile at ${S.latDepth} mm depth.`;
+  } else {
+    pctx.fillStyle = css('--muted'); pctx.font = '14px ' + css('--body'); pctx.textAlign = 'center'; pctx.fillText('Plots appear here as you scan and measure.', W / 2, H / 2);
+  }
+}
+
+/* ---------------- pipeline ---------------- */
+const busy = async (msg, fn) => { status(msg); document.querySelectorAll('.ctl button').forEach(b => b.disabled = true); await new Promise(r => setTimeout(r, 30)); try { await fn(); } catch (e) { console.error(e); status('Something went wrong: ' + e.message, true); } document.querySelectorAll('.ctl button').forEach(b => b.disabled = false); };
+function makeSample() {
+  S.g = OCT.makeGrid(S.N, 80); S.ph = OCT.phantom(S.phantom, S.g);
+  S.scan = null; S.rec = null; S.dose = null; S.gam = null; S.roi = null; S.line = null; S.prof = null; S.autoRois = null; S.mtf = null; S.depthP = null; S.latP = null; S.roiStat = null; S.metrics = null;
+}
+function scan() {
+  if (!S.ph || S.ph.key !== S.phantom) { makeSample(); S.ph.key = S.phantom; }
+  S.ang = OCT.angles(S.nProj, S.range);
+  const muB = S.muBaseCm / 10, k = S.kCm / 10;
+  const Ppre = OCT.project(OCT.muMap(S.ph, muB, 0), S.g, S.ang), Ppost = OCT.project(OCT.muMap(S.ph, muB, k), S.g, S.ang);
+  const base = { bits: S.bits, frames: S.frames, read: S.read, stray: S.stray / 100, refraction: S.refraction };
+  const seed = Math.floor(Math.random() * 1e9);
+  const pre = OCT.acquire(Ppre, S.g, S.ang.length, { ...base, defect: S.defect === 'both', seed });
+  const post = OCT.acquire(Ppost, S.g, S.ang.length, { ...base, defect: S.defect !== 'none', seed: seed + 1 });
+  S.scan = { pre, post }; S.rec = null; S.dose = null; S.gam = null; S.transAngle = 0; S.depthP = null; S.latP = null; S.mtf = null;
+}
+function reconstruct() {
+  const post = OCT.reconstruct(S.scan.post.Pm, S.g, S.ang, S.range, S.filter, S.cutoff);
+  let show = post;
+  if (S.subtract) { const pre = OCT.reconstruct(S.scan.pre.Pm, S.g, S.ang, S.range, S.filter, S.cutoff); show = post.map((v, i) => v - pre[i]); }
+  S.rec = { show, filter: S.filter, subtract: S.subtract }; S.dose = null; S.gam = null;
+}
+let animTimer = null;
+function animate() {
+  if (!S.scan) return;
+  cancelAnimationFrame(animTimer);
+  const Q = OCT.filterSino(S.scan.post.Pm, S.g, S.ang.length, S.filter, S.cutoff), nA = S.ang.length, g = S.g, filtered = S.filter !== 'none';
+  const acc = new Float64Array(g.N * g.N); let a = 0; const per = Math.max(1, Math.round(nA / 90));
+  S.view = 'rec'; renderViewTabs();
+  const stepFn = () => {
+    for (let k = 0; k < per && a < nA; k++, a++) {
+      const cs = Math.cos(S.ang[a]), sn = Math.sin(S.ang[a]), row = a * g.N;
+      for (let j = 0; j < g.N; j++) { const y = j - g.c; for (let i = 0; i < g.N; i++) { const t = (i - g.c) * cs + y * sn + g.c, t0 = Math.floor(t); if (t0 < 0 || t0 >= g.N - 1) continue; const f = t - t0; acc[j * g.N + i] += Q[row + t0] * (1 - f) + Q[row + t0 + 1] * f; } }
+    }
+    const sc = filtered ? (S.range * Math.PI / 180 / nA) * Math.PI / (S.range * Math.PI / 180) : 1 / (a * g.N * g.px);
+    S.rec = { show: acc.map(v => v * sc), filter: S.filter, subtract: false };
+    drawView(); status(`Back projecting: ${a} of ${nA} angles${S.subtract ? ' (post-scan only while animating)' : ''}`);
+    if (a < nA) animTimer = requestAnimationFrame(stepFn); else { status('Animation done. Press Reconstruct for the full result with pre-scan subtraction.'); }
+  };
+  stepFn();
+}
+function noiseUniformity() {
+  const a = activeImage(); if (!a) return;
+  const list = [{ x: 0, y: 0, r: 5 }, { x: 18, y: 0, r: 5 }, { x: -18, y: 0, r: 5 }, { x: 0, y: 18, r: 5 }, { x: 0, y: -18, r: 5 }];
+  const st = list.map(r => OCT.roiStats(a.img, a.g, r.x, r.y, r.r));
+  const means = st.map(s => s.mean), mx = Math.max(...means), mn = Math.min(...means);
+  S.autoRois = { view: roiKey(), list };
+  S.metrics = { kind: 'nu', unit: a.unit, mean: st[0].mean, sd: st[0].sd, snr: st[0].mean / st[0].sd, unif: 100 * (mx - mn) / (mx + mn) };
+}
+function doMTF() {
+  const a = S.rec; if (!a) return;
+  const img = S.rec.show; S.mtf = OCT.mtfFromDisc(img, S.g, 0, 11, 12); setPlot('mtf');
+}
+function fitCal() {
+  const r = OCT.fitCalibration(S.rec.show, S.g);
+  S.cal = r.fit; S.calPts = r.pts; store.set('cal', S.cal);
+  S.autoRois = { view: 'scan', list: [{ x: 0, y: 0, r: 5 }, ...OCT.CAL_INSERTS.map(p => ({ x: p.x, y: p.y, r: 3.5 }))] };
+  setPlot('cal');
+}
+function toDose() {
+  const f = S.cal || { m: S.kCm / 10, b: 0 };
+  S.dose = S.rec.show.map((v, i) => S.ph.inside[i] ? (v - f.b) / f.m : NaN);
+  S.gam = null;
+  if (S.phantom === 'proton' || S.phantom === 'pristine') protonMetrics();
+}
+function crossings(d, v, lvl) { const out = []; for (let i = 1; i < v.length; i++) { const a = v[i - 1], b = v[i]; if ((a - lvl) * (b - lvl) < 0) out.push(d[i - 1] + (d[i] - d[i - 1]) * (lvl - a) / (b - a)); } return out; }
+function lateralStats(d, v) {
+  let mx = 0; v.forEach(x => { if (isFinite(x)) mx = Math.max(mx, x); });
+  // normalise to the mean of the central 10 mm so noise does not set the 100% level
+  let s = 0, n = 0; d.forEach((x, i) => { if (Math.abs(x) <= 5 && isFinite(v[i])) { s += v[i]; n++; } }); const ref = n ? s / n : mx;
+  const c50 = crossings(d, v, 0.5 * ref), c80 = crossings(d, v, 0.8 * ref), c20 = crossings(d, v, 0.2 * ref);
+  if (c50.length < 2 || c80.length < 2 || c20.length < 2) return null;
+  const fwhm = c50[c50.length - 1] - c50[0];
+  const pl = c80[0] - c20[0], pr = c20[c20.length - 1] - c80[c80.length - 1];
+  return { fwhm, pen: (pl + pr) / 2 };
+}
+function distalStats(d, v) {
+  let im = -1, best = -Infinity; v.forEach((x, i) => { if (isFinite(x) && x > best) { best = x; im = i; } }); if (im < 0) return null;
+  // plateau level: mean over the 6 mm before the distal 90% point keeps noise from setting the maximum
+  const pk = v[im]; let i90 = im; while (i90 < v.length - 1 && v[i90] > 0.9 * pk) i90++;
+  let s = 0, n = 0; for (let i = 0; i < i90; i++) if (d[i] >= d[i90] - 6 && isFinite(v[i])) { s += v[i]; n++; } const ref = n ? s / n : pk;
+  const dd = d.slice(im), vv = v.slice(im);
+  const r80 = crossings(dd, vv, 0.8 * ref)[0], r20 = crossings(dd, vv, 0.2 * ref)[0];
+  return r80 != null && r20 != null ? { r80, fall: r20 - r80 } : null;
+}
+function protonMetrics() {
+  const g = S.g, R = OCT.SAMPLE_R, depthLat = S.phantom === 'proton' ? 32 : 30;
+  const dp = OCT.profile(S.dose, g, 0, -R, 0, R), dr = OCT.profile(S.ph.D, g, 0, -R, 0, R);
+  // average 5 parallel lines (±1 mm) to reduce noise, as you would with a 2 mm wide ROI strip
+  const avg = (fn) => { const ls = [-1, -0.5, 0, 0.5, 1].map(fn); return ls[0].v.map((_, i) => ls.reduce((s, l) => s + l.v[i], 0) / ls.length); };
+  const m = avg(o => OCT.profile(S.dose, g, o, -R, o, R));
+  S.depthP = { d: dp.d, m, r: dr.v };
+  const y = depthLat - R, lm = avg(o => OCT.profile(S.dose, g, -R, y + o, R, y + o)), lr = OCT.profile(S.ph.D, g, -R, y, R, y);
+  S.latP = { d: lr.d.map(x => x - R), m: lm, r: lr.v }; S.latDepth = depthLat;
+  const L = lateralStats(S.latP.d, lm), Lr = lateralStats(S.latP.d, lr.v), Dm = distalStats(dp.d, m), Dr = distalStats(dr.d, dr.v);
+  S.metrics = { kind: 'proton', L, Lr, Dm, Dr };
+}
+function doGamma() {
+  S.gam = OCT.gamma(S.ph.D, S.dose, S.g, S.ddPct, S.dtaMm, S.thrPct, S.ph.inside);
+  S.view = 'gamma';
+}
+
+/* ---------------- upload (Practical 6) ---------------- */
+function loadFile(file) {
+  const px = parseFloat($('upPx').value) || 0.2, sl = parseFloat($('upScale').value) || 1, off0 = parseFloat($('upOff').value) || 0, unit = $('upUnit').value || 'value';
+  const done = (w, h, data) => {
+    // downsample large images by block averaging, then pad to a square grid centred on the image
+    let f = 1; while (Math.max(w, h) / f > 400) f++;
+    const w2 = Math.floor(w / f), h2 = Math.floor(h / f), N = Math.max(w2, h2), img = new Float64Array(N * N).fill(NaN);
+    const ox = Math.floor((N - w2) / 2), oy = Math.floor((N - h2) / 2);
+    for (let j = 0; j < h2; j++) for (let i = 0; i < w2; i++) { let s = 0, n = 0; for (let b = 0; b < f; b++) for (let a = 0; a < f; a++) { const v = data[(j * f + b) * w + i * f + a]; if (isFinite(v)) { s += v; n++; } } img[(j + oy) * N + i + ox] = n ? s / n * sl + off0 : NaN; }
+    S.upload = { name: file.name, img, g: OCT.makeGrid(N, N * px * f), px: +(px * f).toFixed(4), unit };
+    S.roi = null; S.line = null; S.autoRois = null; S.metrics = null; S.roiStat = null;
+    S.view = 'upload'; status(`Loaded ${file.name}: ${w}×${h} pixels${f > 1 ? `, averaged ${f}×${f} to ${w2}×${h2}` : ''}.`); renderAll();
+  };
+  if (/\.(csv|txt|tsv)$/i.test(file.name)) {
+    file.text().then(t => {
+      const rows = t.trim().split(/\r?\n/).map(r => r.trim().split(/[\s,;\t]+/).map(Number));
+      const h = rows.length, w = Math.max(...rows.map(r => r.length)), data = new Float64Array(w * h).fill(NaN);
+      rows.forEach((r, j) => r.forEach((v, i) => { data[j * w + i] = isFinite(v) ? v : NaN; }));
+      done(w, h, data);
+    });
+  } else {
+    const img = new Image(); img.onload = () => {
+      const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+      const d = x.getImageData(0, 0, c.width, c.height).data, data = new Float64Array(c.width * c.height);
+      for (let k = 0; k < data.length; k++) data[k] = (d[4 * k] + d[4 * k + 1] + d[4 * k + 2]) / 3;
+      done(c.width, c.height, data); URL.revokeObjectURL(img.src);
+    }; img.onerror = () => status('Could not read that image.', true); img.src = URL.createObjectURL(file);
+  }
+}
+
+/* ---------------- controls per practical ---------------- */
+const sel = (id, label, opts, val) => `<div class="field"><label for="${id}">${label}</label><select id="${id}">${opts.map(([v, t]) => `<option value="${v}" ${String(v) === String(val) ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`;
+const rng = (id, label, min, max, step, val, unit) => `<div class="field"><label for="${id}"><span>${label}</span><output id="${id}O">${val}${unit || ''}</output></label><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"></div>`;
+function toolBlock() {
+  return `<div class="field"><label>Measure on the image</label><div class="tools seg">
+    <button class="chip" type="button" data-tool="roi" aria-pressed="${S.tool === 'roi'}">ROI<small>click</small></button>
+    <button class="chip" type="button" data-tool="line" aria-pressed="${S.tool === 'line'}">Profile<small>drag</small></button></div></div>
+    ${rng('roiR', 'ROI radius', 1, 10, 0.5, S.roiR, ' mm')}
+    ${S.roiStat ? `<dl class="metrics"><dt>ROI mean</dt><dd>${fmt(S.roiStat.mean, 4)} ${esc(S.roiStat.unit)}</dd><dt>ROI SD</dt><dd>${fmt(S.roiStat.sd, 4)}</dd><dt>SNR (mean/SD)</dt><dd>${fmt(S.roiStat.mean / S.roiStat.sd, 1)}</dd><dt>Pixels</dt><dd>${S.roiStat.n}</dd></dl>
+    <div class="btns"><button class="btn line" type="button" data-log="roi">Log ROI</button></div>` : '<p class="hint">Click the image to place an ROI, or switch to Profile and drag a line.</p>'}`;
+}
+function metricsBlock() {
+  const M = S.metrics; if (!M) return '';
+  if (M.kind === 'nu') return `<dl class="metrics"><dt>Centre ROI mean</dt><dd>${fmt(M.mean, 4)} ${esc(M.unit)}</dd><dt>Noise (SD)</dt><dd>${fmt(M.sd, 4)}</dd><dt>SNR</dt><dd>${fmt(M.snr, 1)}</dd><dt>Uniformity index</dt><dd>${fmt(M.unif, 2)} %</dd></dl>
+    <div class="btns"><button class="btn line" type="button" data-log="nu">Log noise and uniformity</button></div>`;
+  if (M.kind === 'proton') {
+    const L = M.L, Lr = M.Lr, D = M.Dm, Dr = M.Dr;
+    return `<dl class="metrics"><dt></dt><dd>measured · plan</dd>
+      <dt>Lateral FWHM</dt><dd>${L ? fmt(L.fwhm, 1) : '–'} · ${Lr ? fmt(Lr.fwhm, 1) : '–'} mm</dd>
+      <dt>Penumbra 80–20%</dt><dd>${L ? fmt(L.pen, 1) : '–'} · ${Lr ? fmt(Lr.pen, 1) : '–'} mm</dd>
+      <dt>Range (distal 80%)</dt><dd>${D ? fmt(D.r80, 1) : '–'} · ${Dr ? fmt(Dr.r80, 1) : '–'} mm</dd>
+      <dt>Distal fall-off 80–20%</dt><dd>${D ? fmt(D.fall, 1) : '–'} · ${Dr ? fmt(Dr.fall, 1) : '–'} mm</dd></dl>
+      <div class="btns"><button class="btn line" type="button" data-log="proton">Log profile results</button></div>`;
+  }
+  return '';
+}
+function renderControls() {
+  const st = S.step; let h = '';
+  if (st === 1) {
+    h = `<h2>Choose a sample</h2>
+      ${sel('phantom', 'Sample', Object.entries(OCT.PHANTOMS).map(([k, p]) => [k, p.name]), S.phantom)}
+      <p class="hint">${esc(OCT.PHANTOMS[S.phantom].note)} Sample diameter 60 mm, field of view 80 mm.</p>
+      <div class="formula">μ(D) = μ_base + k·D</div>
+      ${rng('kCm', 'Sensitivity k', 0.01, 0.06, 0.005, S.kCm, ' cm⁻¹/Gy')}
+      ${rng('muBase', 'Unirradiated gel μ_base', 0, 0.06, 0.005, S.muBaseCm, ' cm⁻¹')}
+      <p class="hint">μ_base is how much more the unirradiated gel attenuates than the matching liquid. The pre-scan measures it so it can be subtracted.</p>
+      <button class="btn" type="button" id="goScan">Next: scan this sample →</button>`;
+  } else if (st === 2) {
+    h = `<h2>Scan settings</h2>
+      ${sel('phantom', 'Sample', Object.entries(OCT.PHANTOMS).map(([k, p]) => [k, p.name]), S.phantom)}
+      ${sel('N', 'Detector pixels (and image matrix)', [[128, '128 (fast)'], [192, '192'], [256, '256 (slow)']], S.N)}
+      ${sel('nProj', 'Projections', [[18, '18'], [45, '45'], [90, '90'], [180, '180'], [360, '360'], [720, '720']], S.nProj)}
+      ${sel('range', 'Angular range', [[180, '180°'], [360, '360°'], [120, '120° (limited angle)']], S.range)}
+      ${sel('bits', 'Camera bit depth', [[8, '8-bit'], [10, '10-bit'], [12, '12-bit'], [16, '16-bit']], S.bits)}
+      ${sel('frames', 'Frames averaged per angle', [[1, '1'], [4, '4'], [16, '16'], [32, '32']], S.frames)}
+      ${rng('stray', 'Stray light', 0, 5, 0.5, S.stray, ' %')}
+      ${rng('refraction', 'Refractive-index mismatch (edge band)', 0, 3, 0.5, S.refraction, ' mm')}
+      ${sel('defect', 'Detector defect', [['none', 'None'], ['both', 'Present in both scans'], ['post', 'Appears after the pre-scan']], S.defect)}
+      <button class="btn beam" type="button" id="doScan">Scan: flood, pre-irradiation, post-irradiation</button>
+      ${S.scan ? '<p class="hint">Click the sinogram to plot the transmission profile at that angle.</p>' : ''}`;
+  } else if (st === 3) {
+    h = `<h2>Reconstruction</h2>
+      ${S.scan ? '' : '<p class="hint">Run a scan in Practical 2 first.</p>'}
+      ${sel('filter', 'Filter', [['none', 'None (plain back projection)'], ['ramlak', 'Ram-Lak (ramp)'], ['shepp', 'Shepp-Logan'], ['cosine', 'Cosine'], ['hann', 'Hann']], S.filter)}
+      ${rng('cutoff', 'Cut-off (fraction of Nyquist)', 0.2, 1, 0.05, S.cutoff, '')}
+      <label class="check"><input type="checkbox" id="subtract" ${S.subtract ? 'checked' : ''}> Subtract the pre-irradiation scan</label>
+      <div class="btns"><button class="btn beam" type="button" id="doRec" ${S.scan ? '' : 'disabled'}>Reconstruct</button><button class="btn line" type="button" id="doAnim" ${S.scan ? '' : 'disabled'}>Animate</button></div>
+      ${S.rec ? toolBlock() : ''}`;
+  } else if (st === 4) {
+    h = `<h2>Image quality</h2>
+      ${S.rec ? '' : '<p class="hint">Scan and reconstruct first (Practicals 2 and 3).</p>'}
+      <div class="btns"><button class="btn" type="button" id="doNU" ${S.rec ? '' : 'disabled'}>Noise and uniformity</button><button class="btn" type="button" id="doMTF" ${S.rec && S.phantom === 'resolution' ? '' : 'disabled'}>MTF</button></div>
+      <p class="hint">Noise and uniformity use five 5 mm ROIs: the centre and four at 18 mm. Uniformity index = (max − min)/(max + min) of their means. MTF needs the resolution phantom.</p>
+      ${metricsBlock()}
+      ${S.mtf ? `<dl class="metrics"><dt>MTF50</dt><dd>${fmt(S.mtf.mtf50)} lp/mm</dd><dt>MTF10</dt><dd>${S.mtf.mtf10 ? fmt(S.mtf.mtf10) + ' lp/mm' : '> Nyquist'}</dd><dt>Nyquist</dt><dd>${fmt(S.mtf.fNy)} lp/mm</dd></dl><div class="btns"><button class="btn line" type="button" data-log="mtf">Log MTF</button></div>` : ''}
+      ${S.rec ? toolBlock() : ''}`;
+  } else if (st === 5) {
+    const cal = S.cal;
+    h = `<h2>Dosimetry</h2>
+      ${S.rec ? '' : '<p class="hint">Scan and reconstruct first.</p>'}
+      <div class="btns"><button class="btn" type="button" id="doCal" ${S.rec && S.phantom === 'calibration' ? '' : 'disabled'}>Fit calibration</button><button class="btn" type="button" id="doDose" ${S.rec && S.phantom !== 'calibration' ? '' : 'disabled'}>Convert to dose</button></div>
+      <p class="hint">${cal ? `Calibration in use: ${fmt(cal.m * 10, 4)} cm⁻¹ Gy⁻¹, intercept ${fmt(cal.b * 10, 4)} cm⁻¹ (R² ${fmt(cal.r2, 4)}).` : 'No calibration fitted yet, so the nominal sensitivity is used. Fit one from the calibration phantom.'}</p>
+      ${cal && S.calPts ? '<div class="btns"><button class="btn line" type="button" data-log="cal">Log calibration</button></div>' : ''}
+      ${metricsBlock()}
+      ${S.dose ? `<h2 style="margin-top:6px">Gamma analysis</h2>
+        <div class="seg"><button class="chip" type="button" data-gc="3,3" aria-pressed="${S.ddPct === 3 && S.dtaMm === 3}">3%/3 mm</button><button class="chip" type="button" data-gc="2,2" aria-pressed="${S.ddPct === 2 && S.dtaMm === 2}">2%/2 mm</button><button class="chip" type="button" data-gc="3,1" aria-pressed="${S.ddPct === 3 && S.dtaMm === 1}">3%/1 mm</button></div>
+        <button class="btn beam" type="button" id="doGamma">Run gamma (global, ${S.thrPct}% threshold)</button>
+        ${S.gam ? `<dl class="metrics"><dt>Pass rate</dt><dd>${fmt(S.gam.rate, 1)} %</dd><dt>Points evaluated</dt><dd>${S.gam.n}</dd></dl><div class="btns"><button class="btn line" type="button" data-log="gamma">Log gamma</button></div>` : ''}` : ''}
+      ${S.rec ? toolBlock() : ''}`;
+  } else if (st === 6) {
+    h = `<h2>Load a slice</h2>
+      <div class="drop" id="drop">Drop a CSV or PNG here, or <label style="color:var(--accent);cursor:pointer;text-decoration:underline">choose a file<input type="file" id="upFile" accept=".csv,.txt,.tsv,image/png,image/jpeg,image/tiff" hidden></label></div>
+      <div class="field"><label for="upPx">Pixel size (mm)</label><input type="number" id="upPx" value="0.2" step="0.01" min="0.01"></div>
+      <div class="field"><label for="upScale">Value scale (multiply by)</label><input type="number" id="upScale" value="1" step="any"></div>
+      <div class="field"><label for="upOff">Offset (add)</label><input type="number" id="upOff" value="0" step="any"></div>
+      <div class="field"><label for="upUnit">Unit</label><input type="text" id="upUnit" value="${S.upload ? esc(S.upload.unit) : 'cm⁻¹'}"></div>
+      <p class="hint">CSV keeps the real values (best). PNG gives grey levels 0–255; use the scale and offset to convert. The file stays on your device.</p>
+      ${S.upload ? `<button class="btn" type="button" id="doNU">Noise and uniformity (centred)</button>${metricsBlock()}${toolBlock()}` : ''}`;
+  }
+  $('controls').innerHTML = h;
+  wireControls();
+}
+function wireControls() {
+  const on = (id, ev, fn) => { const el = $(id); if (el) el.addEventListener(ev, fn); };
+  const num = id => parseFloat($(id).value);
+  on('phantom', 'change', () => { S.phantom = $('phantom').value; makeSample(); S.ph.key = S.phantom; S.view = 'sample'; renderAll(); });
+  on('kCm', 'input', () => { S.kCm = num('kCm'); $('kCmO').textContent = S.kCm + ' cm⁻¹/Gy'; S.scan = null; S.rec = null; });
+  on('muBase', 'input', () => { S.muBaseCm = num('muBase'); $('muBaseO').textContent = S.muBaseCm + ' cm⁻¹'; S.scan = null; S.rec = null; });
+  on('goScan', 'click', () => setStep(2));
+  ['N', 'nProj', 'range', 'bits', 'frames', 'defect'].forEach(k => on(k, 'change', () => { const v = $(k).value; S[k] = k === 'defect' ? v : +v; if (k === 'N') { makeSample(); S.ph.key = S.phantom; drawView(); } }));
+  on('stray', 'input', () => { S.stray = num('stray'); $('strayO').textContent = S.stray + ' %'; });
+  on('refraction', 'input', () => { S.refraction = num('refraction'); $('refractionO').textContent = S.refraction + ' mm'; });
+  on('doScan', 'click', () => busy('Scanning…', () => { scan(); S.view = 'sino'; renderAll(); setPlot('trans'); status(`Scanned ${S.nProj} projections over ${S.range}°. Next: reconstruct (Practical 3).`); }));
+  on('filter', 'change', () => { S.filter = $('filter').value; });
+  on('cutoff', 'input', () => { S.cutoff = num('cutoff'); $('cutoffO').textContent = S.cutoff; });
+  on('subtract', 'change', () => { S.subtract = $('subtract').checked; });
+  on('doRec', 'click', () => busy('Reconstructing…', () => { reconstruct(); S.view = 'rec'; S.roiStat = null; S.metrics = null; S.autoRois = null; renderAll(); status(`Reconstructed with ${S.filter === 'none' ? 'no filter' : S.filter}${S.subtract ? ', pre-scan subtracted' : ''}.`); }));
+  on('doAnim', 'click', animate);
+  on('roiR', 'input', () => { S.roiR = num('roiR'); $('roiRO').textContent = S.roiR + ' mm'; if (S.roi) { S.roi.r = S.roiR; const a = activeImage(); if (a) { S.roiStat = { ...OCT.roiStats(a.img, a.g, S.roi.x, S.roi.y, S.roi.r), unit: a.unit, label: a.label }; } drawView(); } });
+  on('roiR', 'change', renderControls);
+  document.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => { S.tool = b.dataset.tool; renderControls(); }));
+  on('doNU', 'click', () => { if (S.step === 4 || S.step === 6) { if (S.step === 4) S.view = 'rec'; noiseUniformity(); renderAll(); } });
+  on('doMTF', 'click', () => busy('Measuring MTF…', () => { S.view = 'rec'; doMTF(); renderAll(); }));
+  on('doCal', 'click', () => busy('Fitting…', () => { S.view = 'rec'; fitCal(); renderAll(); status('Calibration fitted from the five inserts and the unirradiated centre.'); }));
+  on('doDose', 'click', () => busy('Converting…', () => { toDose(); S.view = 'dose'; renderAll(); if (S.depthP) setPlot('depth'); status(S.cal ? 'Converted with your calibration.' : 'Converted with the nominal sensitivity (no calibration fitted).'); }));
+  document.querySelectorAll('[data-gc]').forEach(b => b.addEventListener('click', () => { const [a, c] = b.dataset.gc.split(',').map(Number); S.ddPct = a; S.dtaMm = c; renderControls(); }));
+  on('doGamma', 'click', () => busy('Computing gamma…', () => { doGamma(); renderAll(); status(`Gamma ${S.ddPct}%/${S.dtaMm} mm: ${fmt(S.gam.rate, 1)}% of points pass.`); }));
+  on('upFile', 'change', e => { const f = e.target.files[0]; if (f) loadFile(f); });
+  const drop = $('drop');
+  if (drop) { drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); }); drop.addEventListener('dragleave', () => drop.classList.remove('over')); drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) loadFile(f); }); }
+  document.querySelectorAll('[data-log]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.log, M = S.metrics;
+    if (k === 'roi' && S.roiStat) log(`ROI (${fmt(S.roi.r, 1)} mm at ${fmt(S.roi.x, 1)}, ${fmt(S.roi.y, 1)}) on ${S.roiStat.label}`, `mean ${fmt(S.roiStat.mean, 4)}, SD ${fmt(S.roiStat.sd, 4)} ${S.roiStat.unit}`);
+    if (k === 'nu' && M) log('Noise and uniformity', `SD ${fmt(M.sd, 4)} ${M.unit}, SNR ${fmt(M.snr, 1)}, uniformity ${fmt(M.unif, 2)}%`);
+    if (k === 'mtf' && S.mtf) log('MTF (edge)', `MTF50 ${fmt(S.mtf.mtf50)} lp/mm, MTF10 ${S.mtf.mtf10 ? fmt(S.mtf.mtf10) : '>Nyquist'} lp/mm`);
+    if (k === 'cal' && S.cal) log('Calibration', `${fmt(S.cal.m * 10, 4)} cm⁻¹/Gy, intercept ${fmt(S.cal.b * 10, 4)} cm⁻¹, R² ${fmt(S.cal.r2, 4)}`);
+    if (k === 'proton' && M) log('Proton profiles (measured / plan)', `FWHM ${M.L ? fmt(M.L.fwhm, 1) : '–'}/${M.Lr ? fmt(M.Lr.fwhm, 1) : '–'} mm, penumbra ${M.L ? fmt(M.L.pen, 1) : '–'}/${M.Lr ? fmt(M.Lr.pen, 1) : '–'} mm, R80 ${M.Dm ? fmt(M.Dm.r80, 1) : '–'}/${M.Dr ? fmt(M.Dr.r80, 1) : '–'} mm, fall-off ${M.Dm ? fmt(M.Dm.fall, 1) : '–'}/${M.Dr ? fmt(M.Dr.fall, 1) : '–'} mm`);
+    if (k === 'gamma' && S.gam) log(`Gamma ${S.ddPct}%/${S.dtaMm} mm`, `${fmt(S.gam.rate, 1)}% pass (${S.gam.n} points)`);
+  }));
+}
+
+/* ---------------- steps, view tabs, worksheet ---------------- */
+function renderSteps() { $('steps').innerHTML = STEPS.map(s => `<button type="button" data-step="${s.n}" aria-pressed="${S.step === s.n}"><b>${s.n}</b>${s.name}</button>`).join(''); }
+$('steps').addEventListener('click', e => { const b = e.target.closest('button[data-step]'); if (b) setStep(+b.dataset.step); });
+function setStep(n) {
+  S.step = n; const st = STEPS[n - 1];
+  if (!st.views.includes(S.view)) S.view = n === 3 && !S.rec ? 'sino' : st.views[st.views.length - 1 > 0 && n !== 2 ? 0 : 0];
+  if (n === 2 && S.scan) S.view = 'sino';
+  if ((n === 3 || n === 4 || n === 5) && S.rec) S.view = n === 5 && S.dose ? 'dose' : 'rec';
+  if (n === 6) S.view = 'upload';
+  S.roiStat = null; if (n !== 4 && n !== 6) S.metrics = n === 5 && S.metrics && S.metrics.kind === 'proton' ? S.metrics : null;
+  renderAll();
+}
+function renderViewTabs() {
+  const st = STEPS[S.step - 1], has = { sample: !!S.ph, sino: !!S.scan, rec: !!S.rec, dose: !!S.dose, ref: !!S.ph, gamma: !!S.gam, upload: true };
+  $('vtabs').innerHTML = st.views.map(v => `<button type="button" data-v="${v}" aria-pressed="${S.view === v}" ${has[v] ? '' : 'disabled'}>${VIEWS[v]}</button>`).join('');
+  const caps = { sample: 'The dose the sample received, as planned. Optical CT should recover this.', sino: 'Each row is one projection: ln(I₀/I) across the detector. Click a row to plot it.', rec: S.rec ? (S.rec.subtract ? 'Reconstructed attenuation change Δμ = μ_post − μ_pre.' : 'Reconstructed attenuation of the post-irradiation scan.') : '', dose: 'Measured dose = (Δμ − intercept) / slope, inside the sample.', ref: 'Plan dose, used as the reference for gamma.', gamma: `Gamma map: green passes (γ ≤ 1), amber and red fail. Dark areas are below the ${S.thrPct}% dose threshold and are not evaluated.`, upload: S.upload ? `${S.upload.name}: pixel ${S.upload.px} mm.` : 'Load a reconstructed slice exported from the MicroHD-OCT software.' };
+  $('vcap').textContent = caps[S.view] || '';
+}
+$('vtabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b && !b.disabled) { S.view = b.dataset.v; S.roiStat = null; renderViewTabs(); drawView(); renderControls(); } });
+function renderSheet() {
+  const st = STEPS[S.step - 1];
+  $('sheet').innerHTML = `<span class="eyebrow">Worksheet</span><h3>${esc(st.title)}</h3>
+    <div class="tags">${st.tags.map(([k, v]) => `<span class="tag"><b>${k}</b>${esc(v)}</span>`).join('')}</div>
+    <p><b>Aim.</b> ${esc(st.aim)}</p>
+    <h4>Method</h4><ol>${st.method.map(m => `<li>${esc(m)}</li>`).join('')}</ol>
+    <h4>Questions for your report</h4><ol>${st.questions.map(m => `<li>${esc(m)}</li>`).join('')}</ol>`;
+}
+function renderAll() { renderSteps(); renderViewTabs(); renderControls(); renderSheet(); renderPlotTabs(); drawView(); drawPlot(); }
+
+window.addEventListener('resize', () => { drawPlot(); drawCbar(currentImage()); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { drawView(); drawPlot(); });
+makeSample(); S.ph.key = S.phantom; renderLog(); renderAll();
+})();
+</script>
+</body>
+</html>

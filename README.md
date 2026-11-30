@@ -8,6 +8,8 @@ A Theme Hospital-inspired browser game about running a radiotherapy department, 
 
 **Beam On: First Light**, a six-chapter story game for secondary school students: https://hafizmz.github.io/beam-on/first-light/
 
+**OCT Lab**, a browser practical in optical CT imaging, reconstruction and 3D gel dosimetry for MSc and FRCR Part 1 trainees (PRGS MicroHD-OCT educational module): https://hafizmz.github.io/beam-on/oct-lab/
+
 **Beam On! Junior**, mini-games about hospital machines for kindergarten and primary: https://hafizmz.github.io/beam-on/junior/
 
 **Mentari's Mission**, a picture book (draft) for ages 4+ about how the hospital crew finds and treats cancer, companion to Cancer Cure Quest Junior: https://hafizmz.github.io/cancercurequest/book/ (kept in the `hafizmz.github.io` repository)
@@ -19,7 +21,8 @@ A Theme Hospital-inspired browser game about running a radiotherapy department, 
 
 - `index.html`: home page linking all the games
 - `play/index.html`: Beam On!
-- `first-light/`: Beam On: First Light
+- `first-light/`: Beam On: First Light (`first-light/trainee.html`: trainee course for MSc and FRCR Part 1)
+- `oct-lab/`: OCT Lab. `core.js` holds the phantoms, camera model, filtered back projection and analysis (also runs in Node for testing); `index.html` is the six-practical interface.
 - `junior/index.html`: Beam On! Junior
 - `book/index.html`: redirect to the Mentari's Mission picture book at https://hafizmz.github.io/cancercurequest/book/
 - `race/index.html`: Beam On! Explorace, run on one shared device per station. Teams and the leaderboard are kept in that device's browser; staff change the default PIN under Staff settings. `race/quick/` is the three-station quick race built from the same source.
